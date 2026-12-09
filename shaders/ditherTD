@@ -1,0 +1,163 @@
+// TouchDesigner GLSL TOP - video dither + glow + screen + chromatic aberration
+// Input 0: Movie File In TOP
+// Recommended GLSL TOP resolution: Use Input.
+
+layout(location = 0) out vec4 fragColor;
+
+// -----------------------------------------------------------------------------
+// Defaults. The shader uses these values while uUseUniforms == 0, so it works
+// immediately after pasting it into a GLSL TOP.
+// -----------------------------------------------------------------------------
+const float DEFAULT_PIXEL_SIZE       = 4.0;
+const float DEFAULT_CONTRAST         = 1.20;
+const float DEFAULT_BRIGHTNESS       = 1.00;
+const float DEFAULT_GAMMA            = 0.90;
+const float DEFAULT_DITHER_AMOUNT    = 1.00;
+const float DEFAULT_GLOW_AMOUNT      = 0.75;
+const float DEFAULT_GLOW_RADIUS      = 7.00;
+const float DEFAULT_GLOW_THRESHOLD   = 0.55;
+const float DEFAULT_ABERRATION       = 2.00;
+const float DEFAULT_SCREEN_AMOUNT    = 0.28;
+const int   DEFAULT_COLOR_COUNT      = 2;
+const int   DEFAULT_INVERT           = 0;
+const vec3  DEFAULT_COLOR_1          = vec3(0.015, 0.025, 0.045);
+const vec3  DEFAULT_COLOR_2          = vec3(0.10, 1.00, 0.72);
+
+// -----------------------------------------------------------------------------
+// Optional TouchDesigner uniforms.
+// Set uUseUniforms to 1 only after binding/creating the remaining uniforms.
+// Colors are linear RGB in the 0..1 range.
+// -----------------------------------------------------------------------------
+uniform int   uUseUniforms;
+uniform float uPixelSize;       // 1..16 pixels
+uniform float uContrast;        // 0..3
+uniform float uBrightness;      // 0..3
+uniform float uGamma;           // 0.1..3
+uniform float uDitherAmount;    // 0 = original luminance, 1 = binary dither
+uniform float uGlowAmount;      // 0..3
+uniform float uGlowRadius;      // radius in pixels, 0..40
+uniform float uGlowThreshold;   // 0..1
+uniform float uAberration;      // RGB separation in pixels, 0..20
+uniform float uScreenAmount;    // scanline/grille amount, 0..1
+uniform int   uColorCount;      // 1 = color on black, 2 = two-color palette
+uniform int   uInvert;          // 0 or 1
+uniform vec3  uColor1;
+uniform vec3  uColor2;
+
+float luminance(vec3 color)
+{
+    return dot(color, vec3(0.2126, 0.7152, 0.0722));
+}
+
+float bayer4x4(ivec2 pixel)
+{
+    // Bayer 4x4 values, calculated without an integer array for broad driver
+    // compatibility. x chooses the column and y chooses the row.
+    ivec2 p = ivec2(pixel.x & 3, pixel.y & 3);
+    int index = p.y * 4 + p.x;
+
+    const int matrix[16] = int[16](
+         0,  8,  2, 10,
+        12,  4, 14,  6,
+         3, 11,  1,  9,
+        15,  7, 13,  5
+    );
+
+    return (float(matrix[index]) + 0.5) / 16.0;
+}
+
+vec3 sampleAberrated(vec2 uv, vec2 texel, float amount)
+{
+    // Radial separation feels lens-like; a small horizontal component keeps
+    // the effect visible near the centre of the frame.
+    vec2 direction = uv - 0.5;
+    float directionLength = length(direction);
+    direction = directionLength > 0.0001
+        ? direction / directionLength
+        : vec2(1.0, 0.0);
+    direction = normalize(direction + vec2(0.65, 0.0));
+
+    vec2 offset = direction * texel * amount;
+    float red   = texture(sTD2DInputs[0], clamp(uv + offset, 0.0, 1.0)).r;
+    float green = texture(sTD2DInputs[0], clamp(uv,          0.0, 1.0)).g;
+    float blue  = texture(sTD2DInputs[0], clamp(uv - offset, 0.0, 1.0)).b;
+    return vec3(red, green, blue);
+}
+
+float glowSource(vec2 uv, float thresholdValue)
+{
+    float light = luminance(texture(sTD2DInputs[0], clamp(uv, 0.0, 1.0)).rgb);
+    return smoothstep(thresholdValue, 1.0, light);
+}
+
+float screenMask(vec2 pixel, float amount)
+{
+    // Horizontal scanlines plus a subtle vertical phosphor grille.
+    float scanline = 0.82 + 0.18 * sin(pixel.y * 3.14159265);
+    float grille   = 0.92 + 0.08 * sin(pixel.x * 2.09439510);
+    return mix(1.0, scanline * grille, amount);
+}
+
+void main()
+{
+    bool useUniforms = (uUseUniforms != 0);
+
+    float pixelSize     = useUniforms ? max(uPixelSize, 1.0)       : DEFAULT_PIXEL_SIZE;
+    float contrastValue = useUniforms ? max(uContrast, 0.0)       : DEFAULT_CONTRAST;
+    float brightness    = useUniforms ? max(uBrightness, 0.0)     : DEFAULT_BRIGHTNESS;
+    float gammaValue    = useUniforms ? max(uGamma, 0.01)         : DEFAULT_GAMMA;
+    float ditherAmount  = useUniforms ? clamp(uDitherAmount, 0.0, 1.0) : DEFAULT_DITHER_AMOUNT;
+    float glowAmount    = useUniforms ? max(uGlowAmount, 0.0)     : DEFAULT_GLOW_AMOUNT;
+    float glowRadius    = useUniforms ? max(uGlowRadius, 0.0)     : DEFAULT_GLOW_RADIUS;
+    float glowThreshold = useUniforms ? clamp(uGlowThreshold, 0.0, 0.999) : DEFAULT_GLOW_THRESHOLD;
+    float aberration    = useUniforms ? max(uAberration, 0.0)     : DEFAULT_ABERRATION;
+    float screenAmount  = useUniforms ? clamp(uScreenAmount, 0.0, 1.0) : DEFAULT_SCREEN_AMOUNT;
+    int colorCount      = useUniforms ? clamp(uColorCount, 1, 2)  : DEFAULT_COLOR_COUNT;
+    bool invertImage    = useUniforms ? (uInvert != 0)            : (DEFAULT_INVERT != 0);
+    vec3 color1         = useUniforms ? uColor1                    : DEFAULT_COLOR_1;
+    vec3 color2         = useUniforms ? uColor2                    : DEFAULT_COLOR_2;
+
+    ivec2 sourceSizeI = textureSize(sTD2DInputs[0], 0);
+    vec2 sourceSize = max(vec2(sourceSizeI), vec2(1.0));
+    vec2 texel = 1.0 / sourceSize;
+    vec2 pixel = vUV.st * sourceSize;
+
+    // Pixelate before sampling so each dither cell has one stable source value.
+    ivec2 cell = ivec2(floor(pixel / pixelSize));
+    vec2 cellCenter = (vec2(cell) + 0.5) * pixelSize;
+    vec2 sampleUV = clamp(cellCenter / sourceSize, 0.0, 1.0);
+
+    vec3 sourceColor = sampleAberrated(sampleUV, texel, aberration);
+    float light = luminance(sourceColor);
+    light = clamp((light - 0.5) * contrastValue + 0.5, 0.0, 1.0);
+    light = clamp(pow(max(light, 0.0), gammaValue) * brightness, 0.0, 1.0);
+    if (invertImage)
+        light = 1.0 - light;
+
+    float thresholdValue = bayer4x4(cell);
+    float binaryDither = step(thresholdValue, light);
+    float tone = mix(light, binaryDither, ditherAmount);
+
+    vec3 darkColor = (colorCount == 1) ? vec3(0.0) : color1;
+    vec3 brightColor = (colorCount == 1) ? color1 : color2;
+    vec3 result = mix(darkColor, brightColor, tone);
+
+    // Nine-tap bloom. It samples the undithered highlights to create a stable,
+    // soft halo around the harder ordered-dither pattern.
+    vec2 radius = texel * glowRadius;
+    float glow = 0.0;
+    glow += glowSource(sampleUV,                              glowThreshold) * 0.20;
+    glow += glowSource(sampleUV + vec2( radius.x, 0.0),       glowThreshold) * 0.12;
+    glow += glowSource(sampleUV + vec2(-radius.x, 0.0),       glowThreshold) * 0.12;
+    glow += glowSource(sampleUV + vec2(0.0,  radius.y),       glowThreshold) * 0.12;
+    glow += glowSource(sampleUV + vec2(0.0, -radius.y),       glowThreshold) * 0.12;
+    glow += glowSource(sampleUV + vec2( radius.x,  radius.y), glowThreshold) * 0.08;
+    glow += glowSource(sampleUV + vec2(-radius.x,  radius.y), glowThreshold) * 0.08;
+    glow += glowSource(sampleUV + vec2( radius.x, -radius.y), glowThreshold) * 0.08;
+    glow += glowSource(sampleUV + vec2(-radius.x, -radius.y), glowThreshold) * 0.08;
+
+    result += brightColor * glow * glowAmount;
+    result *= screenMask(pixel, screenAmount);
+
+    fragColor = TDOutputSwizzle(vec4(max(result, vec3(0.0)), 1.0));
+}

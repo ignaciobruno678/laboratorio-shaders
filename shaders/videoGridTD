@@ -1,0 +1,174 @@
+// TouchDesigner GLSL Multi TOP - configurable video grid
+// Connect any number of 2D TOPs to the GLSL Multi TOP inputs.
+// For square cells, use an output aspect ratio of uColumns : uRows.
+
+layout(location = 0) out vec4 fragColor;
+
+uniform float uRows;        // 1 or more
+uniform float uColumns;     // 1 or more
+uniform float uGap;         // gap in output pixels
+uniform float uFitMode;     // 0 = stretch, 1 = contain, 2 = cover
+uniform vec4  uBackground;  // empty cells, gaps and contain bars
+uniform float uRandomScale;     // 0 = off, 0.25 = scale from 0.75 to 1.25
+uniform float uRandomRotation;  // maximum rotation in degrees, e.g. 30
+uniform float uRandomSeed;      // change this value to reshuffle the grid
+uniform float uEdgeFeather;     // crossfade width between cells, in pixels
+
+// Texture metadata is not injected automatically in every GLSL TOP setup.
+#if TD_NUM_2D_INPUTS > 0
+uniform TDTexInfo uTD2DInfos[TD_NUM_2D_INPUTS];
+#endif
+uniform TDTexInfo uTDOutputInfo;
+
+#if TD_NUM_2D_INPUTS > 0
+float gridRandom(float inputIndex, float salt)
+{
+    return fract(sin(inputIndex * 127.1 + uRandomSeed * 311.7 + salt) * 43758.5453);
+}
+
+vec4 sampleGridInput(int inputIndex, vec2 uv, vec2 cellSize, int fitMode)
+{
+    vec2 sampleUV = uv;
+
+    // Input and cell width/height ratios.
+    float inputAspect = uTD2DInfos[inputIndex].res.z /
+                        uTD2DInfos[inputIndex].res.w;
+    float cellAspect = cellSize.x / cellSize.y;
+
+    if (fitMode == 1) // contain
+    {
+        vec2 p = uv - 0.5;
+
+        if (inputAspect > cellAspect)
+            p.y *= inputAspect / cellAspect;
+        else
+            p.x *= cellAspect / inputAspect;
+
+        sampleUV = p + 0.5;
+
+        if (any(lessThan(sampleUV, vec2(0.0))) ||
+            any(greaterThan(sampleUV, vec2(1.0))))
+            return uBackground;
+    }
+    else if (fitMode == 2) // cover
+    {
+        vec2 p = uv - 0.5;
+
+        if (inputAspect > cellAspect)
+            p.x *= cellAspect / inputAspect;
+        else
+            p.y *= inputAspect / cellAspect;
+
+        sampleUV = p + 0.5;
+    }
+
+    // Stable per-input random transform. Applying the inverse transform to the
+    // sample coordinates makes the visible image rotate and scale around center.
+    float randomScale = gridRandom(float(inputIndex), 17.0) * 2.0 - 1.0;
+    float randomAngle = gridRandom(float(inputIndex), 53.0) * 2.0 - 1.0;
+    float scaleValue = max(0.01, 1.0 + randomScale * max(uRandomScale, 0.0));
+    float angle = radians(randomAngle * max(uRandomRotation, 0.0));
+    float cosine = cos(angle);
+    float sine = sin(angle);
+
+    vec2 p = sampleUV - 0.5;
+    p = vec2(cosine * p.x + sine * p.y,
+            -sine * p.x + cosine * p.y) / scaleValue;
+    sampleUV = p + 0.5;
+
+    // Avoid depending on the input texture's extend mode after rotation/scale.
+    if (any(lessThan(sampleUV, vec2(0.0))) ||
+        any(greaterThan(sampleUV, vec2(1.0))))
+        return uBackground;
+
+    return texture(sTD2DInputs[nonuniformEXT(inputIndex)], sampleUV);
+}
+#endif
+
+void main()
+{
+    int rows = max(1, int(floor(uRows + 0.5)));
+    int columns = max(1, int(floor(uColumns + 0.5)));
+    int fitMode = clamp(int(floor(uFitMode + 0.5)), 0, 2);
+
+    // Row 0 is at the top; inputs are filled left-to-right, top-to-bottom.
+    vec2 gridUV = vec2(vUV.x * float(columns),
+                       (1.0 - vUV.y) * float(rows));
+
+    int column = min(int(floor(gridUV.x)), columns - 1);
+    int row = min(int(floor(gridUV.y)), rows - 1);
+    int inputIndex = row * columns + column;
+
+    // Convert back to the normal bottom-to-top texture UV orientation.
+    vec2 cellUV = vec2(fract(gridUV.x), 1.0 - fract(gridUV.y));
+    vec2 cellSize = vec2(uTDOutputInfo.res.z / float(columns),
+                         uTDOutputInfo.res.w / float(rows));
+
+    vec4 color = uBackground;
+    float halfGap = max(uGap, 0.0) * 0.5;
+    vec2 pixelInCell = cellUV * cellSize;
+    bool insideGap = pixelInCell.x >= halfGap &&
+                     pixelInCell.y >= halfGap &&
+                     pixelInCell.x < cellSize.x - halfGap &&
+                     pixelInCell.y < cellSize.y - halfGap;
+
+#if TD_NUM_2D_INPUTS > 0
+    // The bounds check is important: out-of-range sampler access can crash TD.
+    if (insideGap && inputIndex < TD_NUM_2D_INPUTS)
+    {
+        color = sampleGridInput(inputIndex, cellUV, cellSize, fitMode);
+
+        // Crossfade each edge with its adjacent input. At the exact seam each
+        // video contributes 50%, producing a continuous transition.
+        vec2 feather = clamp(vec2(max(uEdgeFeather, 0.0)) / cellSize,
+                             vec2(0.0), vec2(0.5));
+
+        if (feather.x > 0.0)
+        {
+            if (column > 0)
+            {
+                float amount = 0.5 * (1.0 - smoothstep(0.0, feather.x, cellUV.x));
+                vec2 neighborUV = vec2(1.0 - cellUV.x, cellUV.y);
+                color = mix(color,
+                            sampleGridInput(inputIndex - 1, neighborUV, cellSize, fitMode),
+                            amount);
+            }
+
+            if (column + 1 < columns && inputIndex + 1 < TD_NUM_2D_INPUTS)
+            {
+                float amount = 0.5 * smoothstep(1.0 - feather.x, 1.0, cellUV.x);
+                vec2 neighborUV = vec2(1.0 - cellUV.x, cellUV.y);
+                color = mix(color,
+                            sampleGridInput(inputIndex + 1, neighborUV, cellSize, fitMode),
+                            amount);
+            }
+        }
+
+        if (feather.y > 0.0)
+        {
+            // cellUV.y = 1 is the top edge; row 0 is the top grid row.
+            if (row > 0)
+            {
+                int neighborIndex = inputIndex - columns;
+                float amount = 0.5 * smoothstep(1.0 - feather.y, 1.0, cellUV.y);
+                vec2 neighborUV = vec2(cellUV.x, 1.0 - cellUV.y);
+                color = mix(color,
+                            sampleGridInput(neighborIndex, neighborUV, cellSize, fitMode),
+                            amount);
+            }
+
+            int bottomIndex = inputIndex + columns;
+            if (row + 1 < rows && bottomIndex < TD_NUM_2D_INPUTS)
+            {
+                float amount = 0.5 * (1.0 - smoothstep(0.0, feather.y, cellUV.y));
+                vec2 neighborUV = vec2(cellUV.x, 1.0 - cellUV.y);
+                color = mix(color,
+                            sampleGridInput(bottomIndex, neighborUV, cellSize, fitMode),
+                            amount);
+            }
+        }
+    }
+#endif
+
+    fragColor = TDOutputSwizzle(color);
+}

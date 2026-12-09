@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020403">
+  <meta name="description" content="Conversor de video a caracteres bitmap en tiempo real, portado desde TouchDesigner a WebGL2.">
+  <title>Caracteres / WebGL</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="workspace">
+    <section class="viewer" aria-label="Vista del efecto">
+      <header class="viewer__header">
+        <div>
+          <h1>Caracteres</h1>
+          <p>Video convertido en señal tipográfica</p>
+        </div>
+        <div class="signal" aria-live="polite">
+          <span class="signal__lamp" aria-hidden="true"></span>
+          <span id="sourceLabel">RUIDO INTERNO</span>
+        </div>
+      </header>
+
+      <div class="screen" id="dropZone">
+        <canvas id="output" aria-label="Resultado ASCII animado"></canvas>
+        <div class="screen__scan" aria-hidden="true"></div>
+        <p class="screen__error" id="errorMessage" hidden></p>
+      </div>
+
+      <footer class="viewer__footer">
+        <span>WebGL2 · tiempo real</span>
+        <button class="text-button" id="fullscreenButton" type="button">Pantalla completa</button>
+      </footer>
+    </section>
+
+    <aside class="console" aria-label="Controles del efecto">
+      <div class="source-controls">
+        <label class="file-button" for="videoInput">Abrir video</label>
+        <input id="videoInput" type="file" accept="video/*">
+        <button class="secondary-button" id="internalButton" type="button">Generar ruido</button>
+      </div>
+      <p class="source-note">También podés soltar un video sobre el monitor.</p>
+
+      <form id="controls">
+        <fieldset>
+          <legend>Fuente interna</legend>
+          <label class="control"><span>Capas <output for="noiseLayers" id="noiseLayersValue">3</output></span><input id="noiseLayers" type="range" min="1" max="5" step="1" value="3"></label>
+          <label class="control"><span>Escala <output for="noiseScale" id="noiseScaleValue">4.50</output></span><input id="noiseScale" type="range" min="0.5" max="12" step="0.1" value="4.5"></label>
+          <label class="control"><span>Velocidad <output for="noiseSpeed" id="noiseSpeedValue">0.35</output></span><input id="noiseSpeed" type="range" min="0" max="2" step="0.01" value="0.35"></label>
+          <label class="control"><span>Contraste <output for="noiseContrast" id="noiseContrastValue">1.40</output></span><input id="noiseContrast" type="range" min="0.2" max="3" step="0.01" value="1.4"></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Trama</legend>
+          <label class="control">
+            <span>Columnas <output for="columns" id="columnsValue">150</output></span>
+            <input id="columns" type="range" min="30" max="260" step="1" value="150">
+          </label>
+          <label class="control">
+            <span>Proporción <output for="aspect" id="aspectValue">1.70</output></span>
+            <input id="aspect" type="range" min="0.6" max="2.8" step="0.01" value="1.7">
+          </label>
+          <label class="control">
+            <span>Escala <output for="scale" id="scaleValue">0.80</output></span>
+            <input id="scale" type="range" min="0.2" max="1" step="0.01" value="0.8">
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Imagen</legend>
+          <label class="control">
+            <span>Gamma <output for="gamma" id="gammaValue">0.90</output></span>
+            <input id="gamma" type="range" min="0.2" max="2.5" step="0.01" value="0.9">
+          </label>
+          <label class="control">
+            <span>Contraste <output for="contrast" id="contrastValue">1.15</output></span>
+            <input id="contrast" type="range" min="0" max="3" step="0.01" value="1.15">
+          </label>
+          <label class="control">
+            <span>Ganancia <output for="gain" id="gainValue">1.05</output></span>
+            <input id="gain" type="range" min="0" max="2.5" step="0.01" value="1.05">
+          </label>
+          <label class="toggle">
+            <span>Invertir luminosidad</span>
+            <input id="invert" type="checkbox">
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Glow</legend>
+          <label class="control">
+            <span>Intensidad <output for="bloom" id="bloomValue">0.69</output></span>
+            <input id="bloom" type="range" min="0" max="2" step="0.01" value="0.69">
+          </label>
+          <label class="control">
+            <span>Umbral <output for="threshold" id="thresholdValue">0.23</output></span>
+            <input id="threshold" type="range" min="0" max="1" step="0.01" value="0.23">
+          </label>
+          <label class="control">
+            <span>Difusión <output for="radius" id="radiusValue">2.00</output></span>
+            <input id="radius" type="range" min="0.5" max="10" step="0.05" value="2">
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Óptica y señal</legend>
+          <label class="control"><span>Aberración cromática <output for="chromatic" id="chromaticValue">0.00</output></span><input id="chromatic" type="range" min="0" max="1" step="0.01" value="0"></label>
+          <label class="control"><span>Distorsión de lente <output for="lens" id="lensValue">0.00</output></span><input id="lens" type="range" min="-0.35" max="0.45" step="0.01" value="0"></label>
+          <label class="control"><span>TV vintage <output for="vintage" id="vintageValue">0.00</output></span><input id="vintage" type="range" min="0" max="1" step="0.01" value="0"></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Color final</legend>
+          <label class="color-control">
+            <span>Carácter</span>
+            <input id="brightColor" type="color" value="#ff4d4d">
+          </label>
+          <label class="color-control">
+            <span>Halo</span>
+            <input id="glowColor" type="color" value="#5dff00">
+          </label>
+          <label class="control">
+            <span>Tono <output for="hue" id="hueValue">−145°</output></span>
+            <input id="hue" type="range" min="-180" max="180" step="1" value="-145">
+          </label>
+          <label class="control">
+            <span>Saturación <output for="saturation" id="saturationValue">0.69</output></span>
+            <input id="saturation" type="range" min="0" max="2" step="0.01" value="0.69">
+          </label>
+        </fieldset>
+
+      </form>
+    </aside>
+  </main>
+
+  <video id="video" muted loop playsinline hidden></video>
+  <canvas id="sourceCanvas" width="720" height="720" hidden></canvas>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

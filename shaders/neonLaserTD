@@ -1,0 +1,88 @@
+// TouchDesigner GLSL TOP - neon / laser lines with multi-radius glow
+// Input 0: bright lines on a black background (TOP).
+// If the lines are SOP geometry, render them to a TOP first.
+
+layout(location = 0) out vec4 fragColor;
+
+uniform vec3  uCoreColor;       // e.g. 1.0, 1.0, 1.0
+uniform vec3  uGlowColor;       // e.g. 0.0, 0.8, 1.0
+uniform float uCoreIntensity;   // e.g. 2.5
+uniform float uGlowIntensity;   // e.g. 3.0
+uniform float uGlowRadius;      // radius in output pixels, e.g. 18
+uniform float uThreshold;       // line detection threshold, e.g. 0.10
+uniform float uSoftness;        // threshold softness, e.g. 0.10
+uniform float uBrightness;      // final multiplier, e.g. 1.0
+uniform float uMaskMode;        // 0 = luminance, 1 = alpha
+
+#if TD_NUM_2D_INPUTS > 0
+uniform TDTexInfo uTD2DInfos[TD_NUM_2D_INPUTS];
+#endif
+uniform TDTexInfo uTDOutputInfo;
+
+#if TD_NUM_2D_INPUTS > 0
+float sourceMask(vec2 uv)
+{
+    if (any(lessThan(uv, vec2(0.0))) ||
+        any(greaterThan(uv, vec2(1.0))))
+        return 0.0;
+
+    vec4 source = texture(sTD2DInputs[0], uv);
+    float luminance = dot(source.rgb, vec3(0.2126, 0.7152, 0.0722));
+    return mix(luminance, source.a, step(0.5, uMaskMode));
+}
+
+float laserMask(vec2 uv)
+{
+    float width = max(uSoftness, 0.0001);
+    return smoothstep(uThreshold, uThreshold + width, sourceMask(uv));
+}
+#endif
+
+void main()
+{
+    vec3 result = vec3(0.0);
+
+#if TD_NUM_2D_INPUTS > 0
+    vec2 texel = uTDOutputInfo.res.xy;
+    float radius = max(uGlowRadius, 0.0);
+    float core = laserMask(vUV.st);
+
+    const vec2 directions[8] = vec2[](
+        vec2( 1.0,  0.0),
+        vec2(-1.0,  0.0),
+        vec2( 0.0,  1.0),
+        vec2( 0.0, -1.0),
+        vec2( 0.70710678,  0.70710678),
+        vec2(-0.70710678,  0.70710678),
+        vec2( 0.70710678, -0.70710678),
+        vec2(-0.70710678, -0.70710678)
+    );
+
+    float innerGlow = 0.0;
+    float middleGlow = 0.0;
+    float outerGlow = 0.0;
+
+    // Three concentric rings approximate a soft bloom in one pass.
+    for (int i = 0; i < 8; ++i)
+    {
+        vec2 direction = directions[i] * texel;
+        innerGlow  += laserMask(vUV.st + direction * radius * 0.35);
+        middleGlow += laserMask(vUV.st + direction * radius * 0.75);
+        outerGlow  += laserMask(vUV.st + direction * radius * 1.40);
+    }
+
+    innerGlow  *= 0.125;
+    middleGlow *= 0.125;
+    outerGlow  *= 0.125;
+
+    float glow = innerGlow * 0.52 + middleGlow * 0.31 + outerGlow * 0.17;
+
+    // A colored halo plus a hot central filament. Values may exceed 1.0,
+    // which is intentional when the TOP uses a floating-point pixel format.
+    result += uGlowColor * glow * max(uGlowIntensity, 0.0);
+    result += uCoreColor * pow(core, 0.65) * max(uCoreIntensity, 0.0);
+    result *= max(uBrightness, 0.0);
+#endif
+
+    fragColor = TDOutputSwizzle(vec4(result, 1.0));
+}
