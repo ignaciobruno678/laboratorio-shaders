@@ -74,13 +74,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   overflow: hidden;
 }
 .topbar {
+  display: none;
   position: relative;
   z-index: 10;
-  min-height: 94px;
-  height: 94px;
+  min-height: 0;
+  height: 0;
   margin: 0;
   padding: 14px 24px;
-  display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
@@ -167,7 +167,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   grid-template-areas: "visual panel";
   grid-auto-flow: dense;
   gap: 0;
-  height: calc(100dvh - 94px);
+  height: 100dvh;
   flex: 0 0 auto;
   min-height: 0;
 }
@@ -363,7 +363,7 @@ canvas { position: relative; z-index: 1; display: block; width: 100%; height: 10
   grid-area: panel;
   height: 100%;
   min-height: 0;
-  padding: 20px 24px 32px;
+  padding: 14px 14px 116px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
@@ -396,6 +396,44 @@ canvas { position: relative; z-index: 1; display: block; width: 100%; height: 10
   letter-spacing: -0.045em;
   line-height: 0.98;
 }
+.lab-footer {
+  position: absolute;
+  z-index: 20;
+  right: 14px;
+  bottom: 10px;
+  left: 14px;
+  display: grid;
+  gap: 8px;
+  align-content: end;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 18%, #000 100%);
+}
+.lab-footer > * {
+  pointer-events: auto;
+}
+.lab-footer .shader-tabs {
+  width: 100%;
+  justify-content: space-between;
+  gap: 3px;
+}
+.lab-footer .shader-tabs a {
+  flex: 1 1 34px;
+  width: 34px;
+  min-width: 34px;
+  max-width: 34px;
+  min-height: 34px;
+  height: 34px;
+  font-size: 9px;
+}
+.lab-footer .brand-mark {
+  justify-self: end;
+  width: auto;
+}
+.lab-footer .ascii-logo {
+  font-size: 5.2px;
+  line-height: 0.9;
+  opacity: 0.88;
+}
 .control-section { margin: 0; padding: 0; border-bottom: 0; }
 .global-parameter-divider {
   width: 100%;
@@ -404,8 +442,8 @@ canvas { position: relative; z-index: 1; display: block; width: 100%; height: 10
   border-top: 2px solid var(--red);
 }
 .control-section[open] {
-  margin: 0 -12px;
-  padding: 0 12px 10px;
+  margin: 0;
+  padding: 0 4px 8px;
   background: var(--red);
   color: #000000;
 }
@@ -422,7 +460,7 @@ canvas { position: relative; z-index: 1; display: block; width: 100%; height: 10
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 13px 0;
+  padding: 9px 0;
   color: var(--ink);
   font-family: "IBM Plex Mono", monospace;
   font-size: 13px;
@@ -743,9 +781,9 @@ input[type="color"] {
 }
 .caracteres-page .panel form {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   width: 100%;
-  height: 100%;
+  height: calc(100% - 92px);
   min-height: 0;
 }
 .caracteres-control-tabs {

@@ -19,6 +19,19 @@ if (topbar) {
   topbar.classList.add("is-ready");
 }
 
+if (topbar && panel) {
+  const brand = topbar.querySelector(".brand-mark");
+  const nav = topbar.querySelector(".shader-tabs");
+  if (brand || nav) {
+    const footer = document.createElement("footer");
+    footer.className = "lab-footer";
+    if (nav) footer.append(nav);
+    if (brand) footer.append(brand);
+    panel.append(footer);
+  }
+  topbar.remove();
+}
+
 if (panel) {
   const header = document.createElement("header");
   header.className = "panel-header";
