@@ -15,7 +15,7 @@ const gl = canvas.getContext('webgl2', {
   alpha: false,
   antialias: false,
   depth: false,
-  preserveDrawingBuffer: true,
+  preserveDrawingBuffer: false,
 });
 
 if (!gl) {
@@ -322,6 +322,7 @@ let sourceUrl = null;
 let previousNoiseUpdate = -Infinity;
 let previousRenderTime = performance.now();
 let smoothedRenderMs = 16.67;
+let previousRenderTimestamp = -Infinity;
 
 const defaults = {
   noiseLayers: 3, noiseScale: 4.5, noiseSpeed: 0.35, noiseContrast: 1.4,
@@ -357,9 +358,9 @@ function bindTexture(programObject, name, value, unit) {
 
 function sizeTargets() {
   const bounds = canvas.getBoundingClientRect();
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  const nextWidth = Math.max(2, Math.round(bounds.width * dpr));
-  const nextHeight = Math.max(2, Math.round(bounds.height * dpr));
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+  const nextWidth = Math.min(1440, Math.max(2, Math.round(bounds.width * dpr)));
+  const nextHeight = Math.min(1200, Math.max(2, Math.round(bounds.height * dpr)));
   if (nextWidth === renderWidth && nextHeight === renderHeight) return;
   renderWidth = canvas.width = nextWidth;
   renderHeight = canvas.height = nextHeight;
@@ -458,6 +459,16 @@ function uploadSource(time) {
 }
 
 function render(time) {
+  if (document.hidden) {
+    window.shaderLoadPercent = 0;
+    requestAnimationFrame(render);
+    return;
+  }
+  if (time - previousRenderTimestamp < 33) {
+    requestAnimationFrame(render);
+    return;
+  }
+  previousRenderTimestamp = time;
   const renderStart = performance.now();
   sizeTargets();
   const inputSize = uploadSource(time);

@@ -77,6 +77,10 @@ const loadOutput = document.querySelector("#processingLoad");
 let lastTelemetryFrame = performance.now();
 let telemetryFps = 60;
 function measureProcessing(now) {
+  if (document.hidden) {
+    requestAnimationFrame(measureProcessing);
+    return;
+  }
   const delta = Math.min((now - lastTelemetryFrame) / 1000, 0.25);
   lastTelemetryFrame = now;
   if (delta > 0) {

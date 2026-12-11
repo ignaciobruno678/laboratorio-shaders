@@ -27,6 +27,9 @@ let videoUrl = null;
 let animationFrame = 0;
 let previousRenderTime = performance.now();
 let smoothedRenderMs = 16.67;
+let lastVideoDraw = -Infinity;
+const sampleCanvas = document.createElement("canvas");
+const sampleContext = sampleCanvas.getContext("2d", { willReadFrequently: true });
 
 function updateLabels() {
   document.querySelector("#gridSizeValue").value = controls.gridSize.value;
@@ -85,8 +88,18 @@ function luminance(r, g, b) {
   return r * 0.299 + g * 0.587 + b * 0.114;
 }
 
-function draw() {
+function draw(timestamp = performance.now()) {
   const renderStart = performance.now();
+  if (document.hidden) {
+    window.shaderLoadPercent = 0;
+    animationFrame = requestAnimationFrame(draw);
+    return;
+  }
+  if (timestamp - lastVideoDraw < 33) {
+    animationFrame = requestAnimationFrame(draw);
+    return;
+  }
+  lastVideoDraw = timestamp;
   if (video.readyState < 2) {
     window.shaderLoadPercent = 0;
     animationFrame = requestAnimationFrame(draw);
@@ -94,7 +107,7 @@ function draw() {
   }
 
   const rect = canvas.getBoundingClientRect();
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
   const width = Math.max(1, Math.round(rect.width * pixelRatio));
   const height = Math.max(1, Math.round(rect.height * pixelRatio));
   if (canvas.width !== width || canvas.height !== height) {
@@ -102,29 +115,33 @@ function draw() {
     canvas.height = height;
   }
 
-  const sample = document.createElement("canvas");
-  sample.width = width;
-  sample.height = height;
-  const sampleContext = sample.getContext("2d", { willReadFrequently: true });
-  sampleContext.fillStyle = "#000";
-  sampleContext.fillRect(0, 0, width, height);
   const zoom = Number(controls.zoom.value);
+  const gridSize = Number(controls.gridSize.value);
+  const columns = gridSize;
+  const rows = Math.max(1, Math.ceil(gridSize * height / width));
+  sampleCanvas.width = columns;
+  sampleCanvas.height = rows;
+  sampleContext.fillStyle = "#000";
+  sampleContext.fillRect(0, 0, columns, rows);
   const scale = (height / video.videoHeight) * zoom;
   const displayedWidth = video.videoWidth * scale;
   const displayedHeight = video.videoHeight * scale;
   const offsetX = (width - displayedWidth) * 0.5 + panX * width;
   const offsetY = (height - displayedHeight) * 0.5 + panY * height;
-  sampleContext.drawImage(video, offsetX, offsetY, displayedWidth, displayedHeight);
+  sampleContext.drawImage(
+    video,
+    offsetX / width * columns,
+    offsetY / height * rows,
+    displayedWidth / width * columns,
+    displayedHeight / height * rows
+  );
 
-  const pixels = sampleContext.getImageData(0, 0, width, height).data;
+  const pixels = sampleContext.getImageData(0, 0, columns, rows).data;
   const contrast = Number(controls.contrast.value);
-  const gridSize = Number(controls.gridSize.value);
   const dotSize = Number(controls.dotSize.value);
   const gridWidth = Number(controls.gridWidth.value);
   const mode = controls.mode.value;
   const invert = controls.invert.checked;
-  const columns = gridSize;
-  const rows = gridSize * height / width;
   const cellWidth = width / columns;
   const cellHeight = height / rows;
 
@@ -133,9 +150,9 @@ function draw() {
 
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      const cx = Math.floor((column + 0.5) * cellWidth);
-      const cy = Math.floor((row + 0.5) * cellHeight);
-      const index = (cy * width + cx) * 4;
+      const cx = column;
+      const cy = row;
+      const index = (cy * columns + cx) * 4;
       let tone = luminance(pixels[index], pixels[index + 1], pixels[index + 2]) / 255;
       tone = Math.max(0, Math.min(1, (tone - 0.5) * contrast + 0.5));
       if (invert) tone = 1 - tone;
