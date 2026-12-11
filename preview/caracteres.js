@@ -15,7 +15,7 @@ const gl = canvas.getContext('webgl2', {
   alpha: false,
   antialias: false,
   depth: false,
-  preserveDrawingBuffer: false,
+  preserveDrawingBuffer: true,
 });
 
 if (!gl) {
@@ -320,12 +320,14 @@ let renderHeight = 0;
 let sourceKind = 'internal';
 let sourceUrl = null;
 let previousNoiseUpdate = -Infinity;
+let previousRenderTime = performance.now();
+let smoothedRenderMs = 16.67;
 
 const defaults = {
   noiseLayers: 3, noiseScale: 4.5, noiseSpeed: 0.35, noiseContrast: 1.4,
   columns: 150, aspect: 1.7, scale: 0.8, gamma: 0.9, contrast: 1.15,
-  gain: 1.05, invert: false, bloom: 0.69, threshold: 0.23, radius: 2,
-  brightColor: '#ff4d4d', glowColor: '#5dff00', hue: -145, saturation: 0.69,
+  gain: 1.05, invert: false,
+  brightColor: '#ff4d4d', hue: -145, saturation: 0.69,
   chromatic: 0, lens: 0, vintage: 0,
 };
 
@@ -456,6 +458,7 @@ function uploadSource(time) {
 }
 
 function render(time) {
+  const renderStart = performance.now();
   sizeTargets();
   const inputSize = uploadSource(time);
   gl.bindVertexArray(vao);
@@ -493,11 +496,23 @@ function render(time) {
   uniform(compositeProgram, 'uVintage', value('vintage'));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
+  const elapsed = performance.now() - renderStart;
+  smoothedRenderMs += (elapsed - smoothedRenderMs) * 0.12;
+  const frameBudget = Math.max(performance.now() - previousRenderTime, 16.67);
+  previousRenderTime = performance.now();
+  const fpsLoad = Math.max(0, (16.67 - 1000 / Math.max(frameBudget, 16.67)) / 16.67);
+  const workload = Math.min(100, Math.max(0,
+    smoothedRenderMs / 16.67 * 55 +
+    fpsLoad * 45 +
+    (renderWidth * renderHeight) / 900000 * 12
+  ));
+  window.shaderLoadPercent = workload;
   requestAnimationFrame(render);
 }
 
 function refreshOutputs() {
   for (const [key, control] of Object.entries(controls)) {
+    if (!control) continue;
     const output = document.querySelector(`#${key}Value`);
     if (!output) continue;
     if (key === 'columns' || key === 'noiseLayers') output.value = control.value;

@@ -25,6 +25,8 @@ let panY = 0;
 let dragOrigin = null;
 let videoUrl = null;
 let animationFrame = 0;
+let previousRenderTime = performance.now();
+let smoothedRenderMs = 16.67;
 
 function updateLabels() {
   document.querySelector("#gridSizeValue").value = controls.gridSize.value;
@@ -68,7 +70,9 @@ function luminance(r, g, b) {
 }
 
 function draw() {
+  const renderStart = performance.now();
   if (video.readyState < 2) {
+    window.shaderLoadPercent = 0;
     animationFrame = requestAnimationFrame(draw);
     return;
   }
@@ -169,10 +173,72 @@ function draw() {
       }
     }
   }
+  const elapsed = performance.now() - renderStart;
+  smoothedRenderMs += (elapsed - smoothedRenderMs) * 0.12;
+  const frameBudget = Math.max(performance.now() - previousRenderTime, 16.67);
+  previousRenderTime = performance.now();
+  const resolutionCost = (width * height) / 900000 * 12;
+  window.shaderLoadPercent = Math.min(100, Math.max(0,
+    smoothedRenderMs / 16.67 * 55 +
+    Math.max(0, (16.67 - 1000 / frameBudget) / 16.67) * 45 +
+    resolutionCost
+  ));
   animationFrame = requestAnimationFrame(draw);
 }
 
 videoInput.addEventListener("change", () => loadVideo(videoInput.files[0]));
+function downloadCanvas(format) {
+  const type = format === "jpg" ? "image/jpeg" : "image/png";
+  const status = document.querySelector("#exportStatus");
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `fototrama-video.${format}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (status) status.textContent = `${format.toUpperCase()} exportado`;
+  }, type, 0.94);
+}
+
+let recorder = null;
+let recordedChunks = [];
+document.querySelector("#exportPng")?.addEventListener("click", () => downloadCanvas("png"));
+document.querySelector("#exportJpg")?.addEventListener("click", () => downloadCanvas("jpg"));
+document.querySelector("#recordWebm")?.addEventListener("click", () => {
+  const button = document.querySelector("#recordWebm");
+  const status = document.querySelector("#exportStatus");
+  if (!canvas.captureStream || typeof MediaRecorder === "undefined") {
+    if (status) status.textContent = "Grabación no disponible en este navegador";
+    return;
+  }
+  if (recorder?.state === "recording") {
+    recorder.stop();
+    button.textContent = "GRABAR WEBM";
+    return;
+  }
+  recordedChunks = [];
+  const stream = canvas.captureStream(30);
+  recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9" });
+  recorder.ondataavailable = (event) => {
+    if (event.data.size > 0) recordedChunks.push(event.data);
+  };
+  recorder.onstop = () => {
+    stream.getTracks().forEach((track) => track.stop());
+    const blob = new Blob(recordedChunks, { type: "video/webm" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "fototrama-video.webm";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (status) status.textContent = "WEBM exportado";
+  };
+  recorder.start();
+  button.textContent = "DETENER";
+  if (status) status.textContent = "Grabando...";
+});
 dropZone.addEventListener("dragover", (event) => event.preventDefault());
 dropZone.addEventListener("drop", (event) => {
   event.preventDefault();

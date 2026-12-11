@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#000000">
-    <meta name="description" content="Video convertido en caracteres bitmap con glow post FX en tiempo real.">
+    <meta name="description" content="Video convertido en caracteres bitmap en tiempo real.">
     <title>Caracteres — claustro</title>
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
@@ -40,13 +40,6 @@
           <div class="stage" id="dropZone">
             <div class="stage-identity" aria-hidden="true"><span>#006</span><span>CARACTERES</span></div>
             <canvas id="output" aria-label="Video convertido en caracteres animados"></canvas>
-            <div class="caracteres-source-dock" role="group" aria-label="Fuente de video">
-              <label class="caracteres-file-button" for="videoInput">ABRIR VIDEO</label>
-              <input id="videoInput" type="file" accept="video/*">
-              <button id="internalButton" type="button">RUIDO</button>
-              <button id="fullscreenButton" type="button">PANTALLA</button>
-              <span id="sourceLabel" role="status">RUIDO INTERNO</span>
-            </div>
             <p class="caracteres-error" id="errorMessage" role="alert" hidden></p>
           </div>
         </div>
@@ -59,6 +52,13 @@
               <button type="button" role="tab" aria-selected="false" data-control-tab="image">Imagen</button>
               <button type="button" role="tab" aria-selected="false" data-control-tab="optics">Óptica</button>
             </nav>
+            <div class="caracteres-source-dock" role="group" aria-label="Fuente de video">
+              <label class="caracteres-file-button" for="videoInput">ABRIR VIDEO</label>
+              <input id="videoInput" type="file" accept="video/*">
+              <button id="internalButton" type="button">RUIDO</button>
+              <button id="fullscreenButton" type="button">PANTALLA</button>
+              <span id="sourceLabel" role="status">RUIDO INTERNO</span>
+            </div>
 
             <div class="caracteres-control-panels">
             <section class="control-section" data-control-panel="source">

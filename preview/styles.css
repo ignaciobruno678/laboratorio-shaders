@@ -211,6 +211,11 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   letter-spacing: 0.08em;
   pointer-events: none;
 }
+.stage-identity span {
+  padding: 5px 7px;
+  background: rgba(0, 0, 0, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
 .stage::before, .projection-view::before {
   content: "";
   position: absolute;
@@ -501,6 +506,31 @@ input[type="range"] { width: 100%; height: 3px; margin: 6px 0; accent-color: var
   margin: 0 0 14px;
   color: var(--ink);
   font-size: 12px;
+}
+.fototrama-export {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.fototrama-export button {
+  min-height: 38px;
+  border: 1px solid var(--red);
+  background: var(--red);
+  color: #000;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fototrama-export button:hover {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+.fototrama-export p {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 9px;
 }
 .colors { display: flex; gap: 12px; }
 .color-field {
@@ -819,12 +849,10 @@ input[type="color"] {
   display: contents;
 }
 .caracteres-source-dock {
-  position: absolute;
-  z-index: 5;
-  right: 16px;
-  bottom: 16px;
-  left: 16px;
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
   pointer-events: none;

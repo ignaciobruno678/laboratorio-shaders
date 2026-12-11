@@ -44,6 +44,35 @@ if (!reduceMotion && window.gsap) {
           y: 8, opacity: 0, stagger: 0.025, duration: 0.28, ease: "power2.out",
         });
       }
+
+      if (!document.querySelector("#globalTelemetry")) {
+        const stage = document.querySelector(".stage");
+        if (stage) {
+          stage.insertAdjacentHTML("afterbegin", `
+            <aside id="globalTelemetry" class="animation-telemetry" aria-label="Capacidad de procesamiento">
+              <dl><dt>FPS</dt><dd id="processingFps">60</dd><dt>Carga</dt><dd id="processingLoad">0%</dd></dl>
+            </aside>
+          `);
+        }
+      }
+
+      const fpsOutput = document.querySelector("#processingFps");
+      const loadOutput = document.querySelector("#processingLoad");
+      let lastTelemetryFrame = performance.now();
+      let telemetryFps = 60;
+      function measureProcessing(now) {
+        const delta = Math.min((now - lastTelemetryFrame) / 1000, 0.25);
+        lastTelemetryFrame = now;
+        if (delta > 0) {
+          const instantFps = Math.min(120, 1 / delta);
+          telemetryFps += (instantFps - telemetryFps) * 0.12;
+        }
+        if (fpsOutput) fpsOutput.textContent = String(Math.round(telemetryFps));
+        const load = Number(window.shaderLoadPercent);
+        if (loadOutput) loadOutput.textContent = `${Number.isFinite(load) ? Math.round(load) : 0}%`;
+        requestAnimationFrame(measureProcessing);
+      }
+      requestAnimationFrame(measureProcessing);
     });
   });
 }

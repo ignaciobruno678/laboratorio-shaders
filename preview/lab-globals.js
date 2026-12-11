@@ -111,6 +111,11 @@
       name: "TRAYECTORIAS",
       concept: "Una línea aprende a moverse dentro de una ley. Avanza sobre una retícula invisible, elige entre giro y continuidad, atraviesa otros recorridos sin tocarlos y llega al borde con la memoria completa de su trayecto. La forma aparece en la tensión entre azar y restricción: no como dibujo libre, sino como una decisión repetida hasta encontrar estructura.",
     },
+    "caracteres.html": {
+      code: "#006",
+      name: "CARACTERES",
+      concept: "El video o el ruido interno se traducen en una trama bitmap de caracteres.",
+    },
     "fototrama.html": {
       code: "#007",
       name: "FOTOTRAMA",
@@ -248,6 +253,8 @@
     if (document.querySelector("#count")) stats.push(["Figuras", String(numericValue("count", 1))]);
     if (document.querySelector("#pathCount")) stats.push(["Trazos", String(numericValue("pathCount", 1))]);
     stats.push(["FPS", `${Math.round(previewFps)}`]);
+    const renderLoad = Number(window.shaderLoadPercent);
+    stats.push(["Carga", Number.isFinite(renderLoad) ? `${Math.round(renderLoad)}%` : "0%"]);
     const volumeFps = Number(window.projectionCurrentFps) || 0;
     stats.push(["FPS volumen", volumeFps > 0 ? `${Math.round(volumeFps)}` : "—"]);
     const trajectoryPerformance = window.trajectoryPerformance;

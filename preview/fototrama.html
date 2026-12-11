@@ -72,6 +72,14 @@
             <label class="field"><span>Zoom <output id="zoomValue">1.00x</output></span><input id="zoom" type="range" min="1" max="5" step="0.01" value="1"></label>
             <label class="fototrama-check"><span>Invertir luminosidad</span><input id="invert" type="checkbox"></label>
           </details>
+          <details class="control-section">
+            <summary>Exportar</summary>
+            <div class="fototrama-export">
+              <button id="exportPng" type="button">PNG</button>
+              <button id="exportJpg" type="button">JPG</button>
+              <p id="exportStatus" role="status"></p>
+            </div>
+          </details>
         </aside>
       </section>
     </main>

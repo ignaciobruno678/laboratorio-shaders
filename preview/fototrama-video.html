@@ -73,6 +73,15 @@
             <label class="field"><span>Velocidad <output id="speedValue">1.00x</output></span><input id="speed" type="range" min="0.25" max="3" step="0.05" value="1"></label>
             <label class="fototrama-check"><span>Invertir luminosidad</span><input id="invert" type="checkbox"></label>
           </details>
+          <details class="control-section">
+            <summary>Exportar</summary>
+            <div class="fototrama-export">
+              <button id="exportPng" type="button">PNG</button>
+              <button id="exportJpg" type="button">JPG</button>
+              <button id="recordWebm" type="button">GRABAR WEBM</button>
+              <p id="exportStatus" role="status"></p>
+            </div>
+          </details>
         </aside>
       </section>
     </main>

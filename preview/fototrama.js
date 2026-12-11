@@ -197,6 +197,22 @@ function draw() {
 }
 
 imageInput.addEventListener("change", () => loadFile(imageInput.files[0]));
+function downloadCanvas(format) {
+  const type = format === "jpg" ? "image/jpeg" : "image/png";
+  const status = document.querySelector("#exportStatus");
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `fototrama.${format}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (status) status.textContent = `${format.toUpperCase()} exportado`;
+  }, type, 0.94);
+}
+document.querySelector("#exportPng")?.addEventListener("click", () => downloadCanvas("png"));
+document.querySelector("#exportJpg")?.addEventListener("click", () => downloadCanvas("jpg"));
 fullscreenButton.addEventListener("click", () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else dropZone.requestFullscreen?.();
