@@ -18,6 +18,8 @@ const controls = {
   zoom: document.querySelector("#zoom"),
   speed: document.querySelector("#speed"),
   invert: document.querySelector("#invert"),
+  lightColor: document.querySelector("#lightColor"),
+  darkColor: document.querySelector("#darkColor"),
 };
 
 let panX = 0;
@@ -142,10 +144,12 @@ function draw(timestamp = performance.now()) {
   const gridWidth = Number(controls.gridWidth.value);
   const mode = controls.mode.value;
   const invert = controls.invert.checked;
+  const lightColor = controls.lightColor.value;
+  const darkColor = controls.darkColor.value;
   const cellWidth = width / columns;
   const cellHeight = height / rows;
 
-  context.fillStyle = "#090909";
+  context.fillStyle = darkColor;
   context.fillRect(0, 0, width, height);
 
   for (let row = 0; row < rows; row += 1) {
@@ -164,38 +168,38 @@ function draw(timestamp = performance.now()) {
       const maxRadius = Math.max(size * 0.5 - gridWidth * pixelRatio * 0.5, 0);
 
       if (mode === "0") {
-        context.fillStyle = "#f2f2f2";
+        context.fillStyle = lightColor;
         context.fillRect(left, top, cellWidth, cellHeight);
-        context.fillStyle = "#090909";
+        context.fillStyle = darkColor;
         const radius = Math.min((0.035 + ink * 0.425) * size * dotSize, maxRadius);
         context.beginPath();
         context.arc(left + cellWidth * 0.5, top + cellHeight * 0.5, radius, 0, Math.PI * 2);
         context.fill();
       } else if (mode === "1") {
         const radius = Math.min(size * 0.30, maxRadius);
-        if (tone >= 0.68) context.fillStyle = "#f2f2f2";
-        else if (tone <= 0.32) context.fillStyle = "#090909";
+        if (tone >= 0.68) context.fillStyle = lightColor;
+        else if (tone <= 0.32) context.fillStyle = darkColor;
         else if (tone >= 0.50) {
-          context.fillStyle = "#f2f2f2";
+          context.fillStyle = lightColor;
           context.fillRect(left, top, cellWidth, cellHeight);
-          context.fillStyle = "#090909";
+          context.fillStyle = darkColor;
           context.beginPath();
           context.arc(left + cellWidth * 0.5, top + cellHeight * 0.5, radius, 0, Math.PI * 2);
           context.fill();
         } else {
-          context.fillStyle = "#090909";
+          context.fillStyle = darkColor;
           context.fillRect(left, top, cellWidth, cellHeight);
-          context.fillStyle = "#f2f2f2";
+          context.fillStyle = lightColor;
           context.beginPath();
           context.arc(left + cellWidth * 0.5, top + cellHeight * 0.5, radius, 0, Math.PI * 2);
           context.fill();
         }
         if (tone >= 0.68 || tone <= 0.32) context.fillRect(left, top, cellWidth, cellHeight);
       } else if (tone >= 0.58) {
-        context.fillStyle = "#f2f2f2";
+        context.fillStyle = lightColor;
         context.fillRect(left, top, cellWidth, cellHeight);
       } else {
-        context.fillStyle = "#090909";
+        context.fillStyle = darkColor;
         context.fillRect(left, top, cellWidth, cellHeight);
       }
 
