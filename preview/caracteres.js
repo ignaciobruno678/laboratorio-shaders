@@ -251,13 +251,6 @@ void main() {
   color = (color - 0.5) * uFinalContrast + 0.5;
   color *= uBrightness;
 
-  // Post FX: extrae la emisión ya desenfocada y la aplica después
-  // de la corrección de color. El centro conserva el glifo nítido.
-  float halo = pow(max(safeSample(uBloom, uv).r, 0.0), 0.72);
-  vec3 glow = uGlowColor * halo * uBloomStrength * 1.4;
-  color = 1.0 - (1.0 - clamp(color, 0.0, 1.0)) * (1.0 - clamp(glow, 0.0, 0.96));
-  color += glow * 0.1;
-
   float scanline = 0.9 + 0.1 * sin(vUV.y * uResolution.y * 3.14159265);
   float grain = hash21(gl_FragCoord.xy + floor(uTime * 24.0)) - 0.5;
   vec2 vignetteUV = vUV * (1.0 - vUV.yx);
@@ -537,7 +530,7 @@ function render(time) {
   gl.useProgram(compositeProgram);
   bindTexture(compositeProgram, 'uBase', renderTextures[0], 0);
   bindTexture(compositeProgram, 'uBloom', renderTextures[3], 1);
-  uniform(compositeProgram, 'uBloomStrength', value('bloom'));
+  uniform(compositeProgram, 'uBloomStrength', 0.0);
   uniform(compositeProgram, 'uGlowColor', ...rgb(controls.glowColor.value));
   uniform(compositeProgram, 'uHue', value('hue'));
   uniform(compositeProgram, 'uSaturation', value('saturation'));

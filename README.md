@@ -2,6 +2,14 @@
 
 Biblioteca compartida para crear, probar y versionar shaders de láser para MadMapper.
 
+## Shader: Fototrama
+
+- Material nativo: [`shaders/fototrama.fs`](./shaders/fototrama.fs)
+- Shader Shadertoy: [`fototrama.glsl`](./fototrama.glsl)
+- Convierte una imagen o video en puntos de halftone sobre una grilla o en módulos geométricos.
+- Incluye controles para densidad, grosor de línea, tamaño de punto, contraste, modo e inversión.
+- Referencias: [`referencias_ui/fototrama/1.jpg`](./referencias_ui/fototrama/1.jpg) y [`referencias_ui/fototrama/22.jpg`](./referencias_ui/fototrama/22.jpg).
+
 ## Shader: Gotitas
 
 - Material nativo: [`shaders/gotitas-configurada.fs`](./shaders/gotitas-configurada.fs)
@@ -39,6 +47,12 @@ Biblioteca compartida para crear, probar y versionar shaders de láser para MadM
 - Preview integrado: [`preview/caracteres.html`](./preview/caracteres.html)
 - Convierte video o ruido interno multicapa en una trama bitmap 5×7, conserva la proporción ajustando la fuente por alto y aplica glow Dual Kawase, aberración cromática, distorsión de lente y señal de TV vintage en tiempo real.
 - Es un procesador de imagen y video, no un Laser Material de MadMapper; por eso conserva la interfaz visual del laboratorio pero no muestra Proyección, Bruma ni Exportar GLSL.
+
+## Shader: Fototrama
+
+- Preview web: [`preview/fototrama.html`](./preview/fototrama.html)
+- Material TouchDesigner/MadMapper: [`shaders/fototrama.fs`](./shaders/fototrama.fs)
+- Permite abrir una imagen, reconstruirla como puntos sobre una grilla o como módulos geométricos y ajustar densidad, contraste, líneas e inversión.
 
 ## Probar el preview
 

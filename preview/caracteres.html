@@ -29,6 +29,7 @@
             <a href="relampago.html" aria-label="#004, Relámpago"><span class="shader-tab-code">#004</span><span class="shader-tab-name" aria-hidden="true">relámpago</span></a>
             <a href="trayectorias.html" aria-label="#005, Trayectorias"><span class="shader-tab-code">#005</span><span class="shader-tab-name" aria-hidden="true">trayectorias</span></a>
             <a href="caracteres.html" aria-current="page" aria-label="#006, Caracteres"><span class="shader-tab-code">#006</span><span class="shader-tab-name" aria-hidden="true">caracteres</span></a>
+            <a href="fototrama.html" aria-label="#007, Fototrama"><span class="shader-tab-code">#007</span><span class="shader-tab-name" aria-hidden="true">fototrama</span></a>
           </nav>
         </div>
       </header>
@@ -47,7 +48,6 @@
             </div>
             <p class="caracteres-error" id="errorMessage" role="alert" hidden></p>
           </div>
-          <p class="shader-concept">La imagen abandona su continuidad y aprende un alfabeto mínimo. Cada zona de luz elige un signo; juntas, las marcas reconstruyen un cuerpo que nunca deja de ser texto. El halo no repite los caracteres: es la energía difusa que queda entre ellos, como la persistencia de una pantalla después de mirar demasiado tiempo.</p>
         </div>
 
         <aside class="panel" aria-label="Controles del shader Caracteres">
@@ -56,7 +56,6 @@
               <button type="button" role="tab" aria-selected="true" data-control-tab="source">Fuente</button>
               <button type="button" role="tab" aria-selected="false" data-control-tab="grid">Trama</button>
               <button type="button" role="tab" aria-selected="false" data-control-tab="image">Imagen</button>
-              <button type="button" role="tab" aria-selected="false" data-control-tab="glow">Glow</button>
               <button type="button" role="tab" aria-selected="false" data-control-tab="optics">Óptica</button>
             </nav>
 
@@ -78,21 +77,14 @@
 
             <section class="control-section" data-control-panel="image" hidden>
               <h2>Imagen y color</h2>
+              <label class="field"><span>Zoom <output id="zoomValue">1.00×</output></span><input id="zoom" type="range" min="1" max="5" step="0.01" value="1"></label>
               <label class="field"><span>Gamma <output id="gammaValue">0.90</output></span><input id="gamma" type="range" min="0.2" max="2.5" step="0.01" value="0.9"></label>
               <label class="field"><span>Contraste <output id="contrastValue">1.15</output></span><input id="contrast" type="range" min="0" max="3" step="0.01" value="1.15"></label>
               <label class="field"><span>Ganancia <output id="gainValue">1.05</output></span><input id="gain" type="range" min="0" max="2.5" step="0.01" value="1.05"></label>
               <label class="caracteres-check"><span>Invertir luminosidad</span><input id="invert" type="checkbox"></label>
               <label class="color-field">Carácter <input id="brightColor" type="color" value="#ff4d4d"></label>
-              <label class="color-field">Halo <input id="glowColor" type="color" value="#5dff00"></label>
               <label class="field"><span>Tono <output id="hueValue">−145°</output></span><input id="hue" type="range" min="-180" max="180" step="1" value="-145"></label>
               <label class="field"><span>Saturación <output id="saturationValue">0.69</output></span><input id="saturation" type="range" min="0" max="2" step="0.01" value="0.69"></label>
-            </section>
-
-            <section class="control-section" data-control-panel="glow" hidden>
-              <h2>Glow</h2>
-              <label class="field"><span>Intensidad <output id="bloomValue">0.69</output></span><input id="bloom" type="range" min="0" max="2" step="0.01" value="0.69"></label>
-              <label class="field"><span>Umbral <output id="thresholdValue">0.23</output></span><input id="threshold" type="range" min="0" max="1" step="0.01" value="0.23"></label>
-              <label class="field"><span>Difusión <output id="radiusValue">2.00</output></span><input id="radius" type="range" min="0.5" max="10" step="0.05" value="2"></label>
             </section>
 
             <section class="control-section" data-control-panel="optics" hidden>

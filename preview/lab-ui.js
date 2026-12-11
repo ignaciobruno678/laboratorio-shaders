@@ -7,6 +7,7 @@ const labMeta = {
   "relampago.html": { name: "Relámpago", index: "#004" },
   "trayectorias.html": { name: "Trayectorias", index: "#005" },
   "caracteres.html": { name: "Caracteres", index: "#006" },
+  "fototrama.html": { name: "Fototrama", index: "#007" },
 };
 const currentFile = window.location.pathname.split("/").pop() || "gotitas.html";
 const currentShader = labMeta[currentFile] || labMeta["gotitas.html"];

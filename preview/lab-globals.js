@@ -111,6 +111,11 @@
       name: "TRAYECTORIAS",
       concept: "Una línea aprende a moverse dentro de una ley. Avanza sobre una retícula invisible, elige entre giro y continuidad, atraviesa otros recorridos sin tocarlos y llega al borde con la memoria completa de su trayecto. La forma aparece en la tensión entre azar y restricción: no como dibujo libre, sino como una decisión repetida hasta encontrar estructura.",
     },
+    "fototrama.html": {
+      code: "#007",
+      name: "FOTOTRAMA",
+      concept: "La imagen abandona el continuo y vuelve a una grilla construida por decisiones binarias. Cada celda observa el tono que contiene y responde con punto, vacío o línea. Así, la fototrama transforma una escena en arquitectura visible: una superficie hecha de círculos mínimos y módulos negros.",
+    },
   }[currentFile] || { code: "#---", name: "SHADER", concept: "Exploración de luz, movimiento y forma." };
 
   stage.insertAdjacentHTML("afterbegin", `
@@ -120,26 +125,6 @@
     </div>
   `);
   const projectionGrid = document.querySelector(".projection-grid");
-  if (projectionGrid && !document.querySelector(".shader-concept")) {
-    projectionGrid.insertAdjacentHTML("afterend", `<p class="shader-concept">${shaderIdentity.concept}</p>`);
-  }
-
-  if (currentFile === "trayectorias.html" && !document.querySelector(".shader-documentation")) {
-    const concept = document.querySelector(".shader-concept");
-    concept?.insertAdjacentHTML("afterend", `
-      <article class="shader-documentation" aria-labelledby="trajectoryDocumentationTitle">
-        <header>
-          <h2 id="trajectoryDocumentationTitle">Notas</h2>
-          <p>El sistema nace de una práctica de dibujo automático que busca suspender el juicio consciente durante la ejecución del trazo. Sobre una retícula y bajo determinadas restricciones geométricas, las líneas se suceden intuitivamente, procurando que cada nuevo trazo anteceda a la evaluación del anterior.</p>
-          <p>La observación de estos dibujos y de las relaciones entre sus elementos permite identificar una serie de reglas de construcción que posteriormente son trasladadas al código, dando lugar a un sistema de generación procedural.</p>
-          <p>El proyecto propone un recorrido técnico y material que parte del grafito como tecnología elemental de inscripción, atraviesa distintas instancias de sistematización y abstracción, y lleva el dibujo al espacio mediante la luz láser.</p>
-          <p>El sistema funciona como una herramienta heurística para la práctica artística. Permite explorar las posibilidades de un procedimiento intuitivo, descubrir configuraciones imprevistas y reconsiderar las reglas que dieron origen a los dibujos. Se establece así un proceso de retroalimentación entre la práctica manual y la experimentación computacional.</p>
-        </header>
-
-      </article>
-    `);
-    document.querySelector(".visual-stack")?.classList.add("has-documentation");
-  }
 
   if (!document.querySelector("#projectorOrientation")) {
     panel.insertAdjacentHTML("afterbegin", `
