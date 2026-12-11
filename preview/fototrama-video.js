@@ -65,6 +65,22 @@ function loadVideo(file) {
   updateLabels();
 }
 
+function loadDefaultVideo() {
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = null;
+  sourceLabel.textContent = "LOGO CANAL 12 · 1980";
+  video.src = "assets/logo-canal-12-cordoba-1980.mp4";
+  video.load();
+  video.play().then(() => {
+    playButton.textContent = "PAUSAR";
+  }).catch(() => {
+    playButton.textContent = "REPRODUCIR";
+  });
+  panX = 0;
+  panY = 0;
+  updateLabels();
+}
+
 function luminance(r, g, b) {
   return r * 0.299 + g * 0.587 + b * 0.114;
 }
@@ -278,4 +294,5 @@ function endPan(event) {
 canvas.addEventListener("pointerup", endPan);
 canvas.addEventListener("pointercancel", endPan);
 updateLabels();
+loadDefaultVideo();
 draw();
