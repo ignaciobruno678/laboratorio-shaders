@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
+    <title>Fototrama video — claustro</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="fototrama-video.js" defer></script>
+    <script src="lab-ui.js" defer></script>
+  </head>
+  <body class="fototrama-page">
+    <main class="app">
+      <header class="topbar">
+        <a class="brand-mark" href="https://holaclaustro.com/" aria-label="Visitar el sitio de claustro">
+          <img src="claustro-logo.png" alt="claustro" width="2031" height="455">
+          <pre class="ascii-logo" aria-hidden="true"> ____,__,   ____,_, _,____,____,____, ____,
+(-/  (-|   (-/_|(-|  (-(__(-|  (-|__)(-/  \
+ _\__,_|__,_/  |,_|__/____)_|,  _|  \,_\__/,
+(    (    (     (    (    (    (     (     </pre>
+        </a>
+        <div class="topbar-actions">
+          <nav class="shader-tabs" aria-label="Shaders disponibles">
+            <a href="curvas.html" aria-label="#001, Curvaturas"><span class="shader-tab-code">#001</span><span class="shader-tab-name" aria-hidden="true">curvaturas</span></a>
+            <a href="gotitas.html" aria-label="#002, Chispas"><span class="shader-tab-code">#002</span><span class="shader-tab-name" aria-hidden="true">chispas</span></a>
+            <a href="fibonakis.html" aria-label="#003, Fibonakis"><span class="shader-tab-code">#003</span><span class="shader-tab-name" aria-hidden="true">fibonakis</span></a>
+            <a href="relampago.html" aria-label="#004, Relámpago"><span class="shader-tab-code">#004</span><span class="shader-tab-name" aria-hidden="true">relámpago</span></a>
+            <a href="trayectorias.html" aria-label="#005, Trayectorias"><span class="shader-tab-code">#005</span><span class="shader-tab-name" aria-hidden="true">trayectorias</span></a>
+            <a href="caracteres.html" aria-label="#006, Caracteres"><span class="shader-tab-code">#006</span><span class="shader-tab-name" aria-hidden="true">caracteres</span></a>
+            <a href="fototrama.html" aria-label="#007, Fototrama"><span class="shader-tab-code">#007</span><span class="shader-tab-name" aria-hidden="true">fototrama</span></a>
+            <a href="fototrama-video.html" aria-current="page" aria-label="#008, Fototrama video"><span class="shader-tab-code">#008</span><span class="shader-tab-name" aria-hidden="true">fototrama video</span></a>
+          </nav>
+        </div>
+      </header>
+
+      <section class="workspace" aria-label="Preview y controles">
+        <div class="visual-stack">
+          <div class="stage" id="dropZone">
+            <div class="stage-identity" aria-hidden="true"><span>#008</span><span>FOTOTRAMA VIDEO</span></div>
+            <canvas id="output" aria-label="Video reconstruido en fototrama"></canvas>
+          </div>
+        </div>
+
+        <aside class="panel" aria-label="Controles del shader Fototrama video">
+          <details class="control-section" open>
+            <summary>Fuente</summary>
+            <div class="fototrama-source-dock" role="group" aria-label="Fuente de video">
+              <label class="fototrama-file-button" for="videoInput">ABRIR VIDEO</label>
+              <input id="videoInput" type="file" accept="video/*">
+              <button id="playButton" type="button">PAUSAR</button>
+              <button id="fullscreenButton" type="button">PANTALLA</button>
+              <span id="sourceLabel" role="status">SIN VIDEO</span>
+            </div>
+          </details>
+          <details class="control-section">
+            <summary>Trama</summary>
+            <label class="field"><span>Columnas <output id="gridSizeValue">42</output></span><input id="gridSize" type="range" min="12" max="72" step="1" value="42"></label>
+            <label class="field"><span>Tamaño del punto <output id="dotSizeValue">1.00</output></span><input id="dotSize" type="range" min="0.25" max="2" step="0.01" value="1"></label>
+            <label class="field"><span>Grosor de línea <output id="gridWidthValue">1.00</output></span><input id="gridWidth" type="range" min="0" max="4" step="0.05" value="1"></label>
+          </details>
+          <details class="control-section">
+            <summary>Imagen</summary>
+            <label class="field"><span>Contraste <output id="contrastValue">1.10</output></span><input id="contrast" type="range" min="0.25" max="3" step="0.01" value="1.1"></label>
+            <label class="field">
+              <span>Modo <output id="modeValue">Puntos variables</output></span>
+              <select id="mode">
+                <option value="0">Puntos variables</option>
+                <option value="1">Doble código binario</option>
+                <option value="2">Modular</option>
+              </select>
+            </label>
+            <label class="field"><span>Zoom <output id="zoomValue">1.00x</output></span><input id="zoom" type="range" min="1" max="5" step="0.01" value="1"></label>
+            <label class="field"><span>Velocidad <output id="speedValue">1.00x</output></span><input id="speed" type="range" min="0.25" max="3" step="0.05" value="1"></label>
+            <label class="fototrama-check"><span>Invertir luminosidad</span><input id="invert" type="checkbox"></label>
+          </details>
+        </aside>
+      </section>
+    </main>
+    <video id="video" muted loop playsinline hidden></video>
+  </body>
+</html>

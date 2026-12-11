@@ -116,6 +116,11 @@
       name: "FOTOTRAMA",
       concept: "La imagen abandona el continuo y vuelve a una grilla construida por decisiones binarias. Cada celda observa el tono que contiene y responde con punto, vacío o línea. Así, la fototrama transforma una escena en arquitectura visible: una superficie hecha de círculos mínimos y módulos negros.",
     },
+    "fototrama-video.html": {
+      code: "#008",
+      name: "FOTOTRAMA VIDEO",
+      concept: "La secuencia de video se convierte en una grilla modular que cambia con el tiempo.",
+    },
   }[currentFile] || { code: "#---", name: "SHADER", concept: "Exploración de luz, movimiento y forma." };
 
   stage.insertAdjacentHTML("afterbegin", `

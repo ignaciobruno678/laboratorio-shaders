@@ -284,8 +284,6 @@ function program(fragmentSource) {
 }
 
 const asciiProgram = program(asciiSource);
-const bloomDownProgram = program(bloomDownSource);
-const bloomUpProgram = program(bloomUpSource);
 const compositeProgram = program(compositeSource);
 
 const quad = gl.createBuffer();
@@ -319,10 +317,6 @@ const framebuffers = renderTextures.map((renderTexture) => {
 
 let renderWidth = 0;
 let renderHeight = 0;
-let bloomWidth = 0;
-let bloomHeight = 0;
-let bloomSmallWidth = 0;
-let bloomSmallHeight = 0;
 let sourceKind = 'internal';
 let sourceUrl = null;
 let previousNoiseUpdate = -Infinity;
@@ -367,20 +361,8 @@ function sizeTargets() {
   if (nextWidth === renderWidth && nextHeight === renderHeight) return;
   renderWidth = canvas.width = nextWidth;
   renderHeight = canvas.height = nextHeight;
-  bloomWidth = Math.max(2, Math.round(renderWidth / 4));
-  bloomHeight = Math.max(2, Math.round(renderHeight / 4));
-  bloomSmallWidth = Math.max(2, Math.round(renderWidth / 8));
-  bloomSmallHeight = Math.max(2, Math.round(renderHeight / 8));
-
   gl.bindTexture(gl.TEXTURE_2D, renderTextures[0]);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, renderWidth, renderHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-
-  gl.bindTexture(gl.TEXTURE_2D, renderTextures[1]);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bloomWidth, bloomHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  gl.bindTexture(gl.TEXTURE_2D, renderTextures[2]);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bloomSmallWidth, bloomSmallHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  gl.bindTexture(gl.TEXTURE_2D, renderTextures[3]);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bloomWidth, bloomHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
 }
 
 function noiseHash(x, y, seed) {
@@ -496,42 +478,10 @@ function render(time) {
   uniform(asciiProgram, 'uBrightColor', ...rgb(controls.brightColor.value));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffers[1]);
-  gl.viewport(0, 0, bloomWidth, bloomHeight);
-  gl.useProgram(bloomDownProgram);
-  bindTexture(bloomDownProgram, 'uImage', renderTextures[0], 0);
-  uniform(bloomDownProgram, 'uTexel', 1 / renderWidth, 1 / renderHeight);
-  uniform(bloomDownProgram, 'uOffset', 2.0);
-  uniform(bloomDownProgram, 'uThreshold', value('threshold'));
-  uniform(bloomDownProgram, 'uKnee', 0.18);
-  uniform(bloomDownProgram, 'uExtract', 1);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffers[2]);
-  gl.viewport(0, 0, bloomSmallWidth, bloomSmallHeight);
-  bindTexture(bloomDownProgram, 'uImage', renderTextures[1], 0);
-  uniform(bloomDownProgram, 'uTexel', 1 / bloomWidth, 1 / bloomHeight);
-  uniform(bloomDownProgram, 'uOffset', 1.0 + value('radius') * 0.22);
-  uniform(bloomDownProgram, 'uExtract', 0);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffers[3]);
-  gl.viewport(0, 0, bloomWidth, bloomHeight);
-  gl.useProgram(bloomUpProgram);
-  bindTexture(bloomUpProgram, 'uLow', renderTextures[2], 0);
-  bindTexture(bloomUpProgram, 'uHigh', renderTextures[1], 1);
-  uniform(bloomUpProgram, 'uLowTexel', 1 / bloomSmallWidth, 1 / bloomSmallHeight);
-  uniform(bloomUpProgram, 'uHighTexel', 1 / bloomWidth, 1 / bloomHeight);
-  uniform(bloomUpProgram, 'uOffset', 0.65 + value('radius') * 0.38);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, renderWidth, renderHeight);
   gl.useProgram(compositeProgram);
   bindTexture(compositeProgram, 'uBase', renderTextures[0], 0);
-  bindTexture(compositeProgram, 'uBloom', renderTextures[3], 1);
-  uniform(compositeProgram, 'uBloomStrength', 0.0);
-  uniform(compositeProgram, 'uGlowColor', ...rgb(controls.glowColor.value));
   uniform(compositeProgram, 'uHue', value('hue'));
   uniform(compositeProgram, 'uSaturation', value('saturation'));
   uniform(compositeProgram, 'uBrightness', 0.84);

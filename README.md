@@ -54,6 +54,12 @@ Biblioteca compartida para crear, probar y versionar shaders de láser para MadM
 - Material TouchDesigner/MadMapper: [`shaders/fototrama.fs`](./shaders/fototrama.fs)
 - Permite abrir una imagen, reconstruirla como puntos sobre una grilla o como módulos geométricos y ajustar densidad, contraste, líneas e inversión.
 
+## Shader: Fototrama video
+
+- Preview web: [`preview/fototrama-video.html`](./preview/fototrama-video.html)
+- Convierte video cargado en puntos variables, doble código binario o módulos geométricos.
+- Permite ajustar la velocidad de reproducción, densidad, tamaño de punto, contraste, zoom e inversión.
+
 ## Probar el preview
 
 Abre `preview/gotitas.html`, `preview/curvas.html`, `preview/fibonakis.html`, `preview/relampago.html` o `preview/trayectorias.html` en un navegador moderno. No requiere instalar paquetes ni iniciar un servidor. El panel de controles se desplaza por separado para mantener visible el preview.
