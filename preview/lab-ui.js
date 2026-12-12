@@ -6,6 +6,7 @@ const labMeta = {
   "curvas.html": { name: "Curvaturas", index: "#001" },
   "relampago.html": { name: "Relámpago", index: "#004" },
   "trayectorias.html": { name: "Trayectorias", index: "#005" },
+  "caracteres-v2.html": { name: "Caracteres", index: "#006" },
   "caracteres.html": { name: "Caracteres", index: "#006" },
   "fototrama.html": { name: "Fototrama", index: "#007" },
   "fototrama-video.html": { name: "Fototrama video", index: "#008" },

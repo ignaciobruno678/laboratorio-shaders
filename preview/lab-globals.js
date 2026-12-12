@@ -116,6 +116,11 @@
       name: "CARACTERES",
       concept: "El video o el ruido interno se traducen en una trama bitmap de caracteres.",
     },
+    "caracteres-v2.html": {
+      code: "#006",
+      name: "CARACTERES",
+      concept: "El video o el ruido interno se traducen en una trama bitmap de caracteres.",
+    },
     "fototrama.html": {
       code: "#007",
       name: "FOTOTRAMA",
