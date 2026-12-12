@@ -15,7 +15,7 @@ const gl = canvas.getContext('webgl2', {
   alpha: false,
   antialias: false,
   depth: false,
-  preserveDrawingBuffer: false,
+  preserveDrawingBuffer: true,
 });
 
 if (!gl) {
@@ -320,6 +320,7 @@ let renderHeight = 0;
 let sourceKind = 'internal';
 let sourceUrl = null;
 let previousNoiseUpdate = -Infinity;
+let noiseAnimationSeed = 1701;
 let previousRenderTime = performance.now();
 let smoothedRenderMs = 16.67;
 let previousRenderTimestamp = -Infinity;
@@ -431,7 +432,8 @@ function drawInternalNoise(time) {
       }
 
       const radius = Math.hypot(nx, ny);
-      const interference = Math.sin((nx - ny) * scale * 13.8 + seconds * 2.2) * 0.055;
+      const interference = Math.sin((nx - ny) * scale * 13.8 + seconds * 2.2) * 0.095
+        + Math.sin(seconds * 1.7 + nx * 7.0) * 0.035;
       let light = (total / weightTotal - 0.5) * contrast + 0.5 + interference;
       light *= Math.max(0.18, 1 - radius * 0.58);
       const shade = Math.round(Math.max(0, Math.min(1, light)) * 255);
@@ -522,6 +524,7 @@ function render(time) {
 }
 
 function refreshOutputs() {
+  previousNoiseUpdate = -Infinity;
   for (const [key, control] of Object.entries(controls)) {
     if (!control) continue;
     const output = document.querySelector(`#${key}Value`);
