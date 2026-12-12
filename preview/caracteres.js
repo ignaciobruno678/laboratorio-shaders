@@ -336,6 +336,12 @@ const defaults = {
 const controls = Object.fromEntries(Object.keys(defaults).map((key) => [key, document.querySelector(`#${key}`)]));
 
 function value(key) {
+  if (!controls[key]) {
+    if (key === 'threshold') return 0.23;
+    if (key === 'radius') return 2;
+    if (key === 'bloom') return 0;
+    return 0;
+  }
   return controls[key].type === 'checkbox' ? Number(controls[key].checked) : Number(controls[key].value);
 }
 
