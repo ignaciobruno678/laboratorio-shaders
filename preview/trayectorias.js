@@ -20,7 +20,8 @@ const state = {
   diagonalProbability: 36, turnProbability: 58, crossingProbability: 28,
   cornerRadius: 32, strokeWidth: 2, strokeCap: "round", crossingEnabled: true, crossingGap: 34,
   trimStart: 0, trimEnd: 62, trimOffset: 0, speed: 6, phase: 18, trail: 0, trailSharpness: 55,
-  easing: 0, randomizeCycle: false,
+  easing: 0, randomizeEndpointCycle: false,
+  endpointPositionSeed: 1701,
   pathColor1: "#f4f1ec", pathColor2: "#ff3030", pathColor3: "#8e8b89",
   endpointMarkers: true, endpointMarkerSize: 1.2,
   endpointStartColor: "#ff3030", endpointHeadColor: "#f4f1ec",
@@ -72,7 +73,7 @@ const groups = [
     ["pathColor1", "Trazo 1", "color"], ["pathColor2", "Trazo 2", "color"], ["pathColor3", "Trazo 3", "color"],
     ["endpointMarkers", "Puntos de inicio y fin", "checkbox"], ["endpointMarkerSize", "Tamaño de puntos", "range", 0.4, 3, 0.1],
     ["endpointStartColor", "Color inicio", "color"], ["endpointHeadColor", "Color cabeza", "color"],
-    ["endpointMarkerFade", "Fade de puntos", "range", 0, 50, 1], ["endpointMarkerRandom", "Aleatoriedad de puntos", "range", 0, 100, 1],
+    ["endpointMarkerFade", "Fade de puntos", "range", 0, 50, 1], ["endpointMarkerRandom", "Posiciones aleatorias", "range", 0, 100, 1],
     ["backgroundColor", "Fondo", "color"], ["opacity", "Opacidad", "range", 0, 100, 1],
   ]],
 ];
@@ -104,26 +105,13 @@ function smoothAlpha(value) {
 }
 
 function markerAlphas(pathIndex) {
-  const random = seeded(Math.floor(state.seed) * 1009 + pathIndex * 7919);
-  const birthRandom = random();
-  const startDeathRandom = random();
-  const headBirthRandom = random();
-  const headDeathRandom = random();
-  const jitter = state.endpointMarkerRandom / 100;
   const fade = Math.max(0.01, state.endpointMarkerFade / 100);
-  const startBirth = 0.02 + (birthRandom - 0.5) * jitter * 0.18;
-  const startDeath = 0.48 + (startDeathRandom - 0.5) * jitter * 0.24;
-  const headBirth = 0.28 + (headBirthRandom - 0.5) * jitter * 0.22;
-  const headDeath = 0.86 + (headDeathRandom - 0.5) * jitter * 0.12;
-
-  const startAlpha = smoothAlpha(clamp((cycleProgress - startBirth) / fade, 0, 1))
-    * (1 - smoothAlpha(clamp((cycleProgress - startDeath) / fade, 0, 1)));
-  const headAlpha = smoothAlpha(clamp((cycleProgress - headBirth) / fade, 0, 1))
-    * (1 - smoothAlpha(clamp((cycleProgress - headDeath) / fade, 0, 1)));
+  const birthAlpha = smoothAlpha(clamp(cycleProgress / fade, 0, 1));
+  const alpha = birthAlpha;
 
   return {
-    start: clamp(startAlpha, 0, 1),
-    head: clamp(headAlpha, 0, 1),
+    start: clamp(alpha, 0, 1),
+    head: clamp(alpha, 0, 1),
   };
 }
 
@@ -813,22 +801,24 @@ function resizeCanvas() {
   renderDirty = true;
 }
 
-function randomizeCompleteRoute() {
-  const random = seeded(Math.floor(state.seed) * 3571 + 101);
-  const choose = (minimum, maximum) => minimum + random() * (maximum - minimum);
-  state.pathCount = 1 + Math.floor(random() * 3);
-  state.density = Math.round(choose(18, 86));
-  state.pathLength = Math.round(choose(8, 62));
-  state.cornerRadius = Math.round(choose(8, 96));
-  state.strokeWidth = Number(choose(1, 6).toFixed(1));
-  state.diagonalProbability = Math.round(choose(12, 88));
-  state.turnProbability = Math.round(choose(20, 86));
-  state.crossingProbability = Math.round(choose(8, 72));
-  state.phase = Math.round(choose(0, 100));
-  state.endpointMarkerFade = Math.round(choose(8, 42));
-  state.endpointMarkerRandom = Math.round(choose(15, 100));
-  ["pathCount", "density", "pathLength", "cornerRadius", "strokeWidth", "diagonalProbability", "turnProbability", "crossingProbability", "phase", "endpointMarkerFade", "endpointMarkerRandom"].forEach(syncControl);
-  renderDirty = true;
+function randomizeEndpointPositions() {
+  if (!state.randomizeEndpointCycle) return;
+  const randomness = state.endpointMarkerRandom / 100;
+  if (randomness <= 0) return;
+  state.endpointPositionSeed += 1;
+  const random = seeded(state.endpointPositionSeed * 8191);
+  state.paths = state.paths.map(points => {
+    if (points.length < 4) return points;
+    const availableStart = Math.max(1, Math.floor((points.length - 2) * randomness));
+    const availableEnd = Math.max(1, Math.floor((points.length - 1) * randomness));
+    const startIndex = Math.floor(random() * availableStart);
+    let endIndex = Math.min(points.length - 1, points.length - 1 - Math.floor(random() * availableEnd));
+    if (endIndex <= startIndex) endIndex = Math.min(points.length - 1, startIndex + 1);
+    const segment = points.slice(startIndex, endIndex + 1);
+    if (random() > 0.5) segment.reverse();
+    return segment;
+  });
+  rebuildRounded();
 }
 
 function animate(now) {
@@ -839,11 +829,10 @@ function animate(now) {
     if (cycleProgress >= 1) {
       const completedCycles = Math.floor(cycleProgress);
       cycleProgress %= 1;
-      if (state.randomizeCycle) {
+      if (state.randomizeEndpointCycle) {
         state.seed += completedCycles;
         cycleStartOffset = seeded(state.seed * 4099 + 17)();
-        randomizeCompleteRoute();
-        regenerate();
+        randomizeEndpointPositions();
       }
     }
     const currentLength = Math.max(state.rounded[0]?.length || referenceLength, 1e-6);
@@ -932,17 +921,16 @@ document.querySelector("#playPause").addEventListener("click", event => {
   state.playing = !state.playing; renderDirty = true; event.currentTarget.setAttribute("aria-pressed", state.playing); event.currentTarget.textContent = state.playing ? "PAUSA" : "REPRODUCIR";
 });
 document.querySelector("#randomizeCycle").addEventListener("click", event => {
-  state.randomizeCycle = !state.randomizeCycle;
-  event.currentTarget.setAttribute("aria-pressed", state.randomizeCycle);
-  event.currentTarget.textContent = state.randomizeCycle ? "RECORRIDO ALEATORIO ON" : "RECORRIDO ALEATORIO";
+  state.randomizeEndpointCycle = !state.randomizeEndpointCycle;
+  event.currentTarget.setAttribute("aria-pressed", state.randomizeEndpointCycle);
+  event.currentTarget.textContent = state.randomizeEndpointCycle ? "EXTREMOS ALEATORIOS ON" : "EXTREMOS ALEATORIOS";
   cycleProgress = 0;
   animationDistance = 0;
   cycleStartOffset = 0;
-  if (state.randomizeCycle) {
+  if (state.randomizeEndpointCycle) {
     state.seed += 1;
     cycleStartOffset = seeded(state.seed * 4099 + 17)();
-    randomizeCompleteRoute();
-    regenerate();
+    randomizeEndpointPositions();
   }
   renderDirty = true;
 });
