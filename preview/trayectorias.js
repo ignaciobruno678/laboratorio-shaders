@@ -22,6 +22,7 @@ const state = {
   trimStart: 0, trimEnd: 62, trimOffset: 0, speed: 6, phase: 18, trail: 0, trailSharpness: 55,
   easing: 0, randomizeCycle: false,
   pathColor1: "#f4f1ec", pathColor2: "#ff3030", pathColor3: "#8e8b89",
+  endpointMarkers: true, endpointMarkerSize: 1.2,
   backgroundColor: "#000000", opacity: 100, scale: 88, showGrid: true, gridOpacity: 18, debug: false,
   playing: true, maskEditing: false, paths: [], rounded: [], crossings: [], hiddenIntervals: [], conflicts: [], generationAttempts: 0,
 };
@@ -67,6 +68,7 @@ const groups = [
   ]],
   ["Apariencia", [
     ["pathColor1", "Trazo 1", "color"], ["pathColor2", "Trazo 2", "color"], ["pathColor3", "Trazo 3", "color"],
+    ["endpointMarkers", "Puntos de inicio y fin", "checkbox"], ["endpointMarkerSize", "Tamaño de puntos", "range", 0.4, 3, 0.1],
     ["backgroundColor", "Fondo", "color"], ["opacity", "Opacidad", "range", 0, 100, 1],
   ]],
 ];
@@ -84,9 +86,18 @@ function pointKey(point) { return `${point.x},${point.y}`; }
 function equalPoint(a, b) { return a.x === b.x && a.y === b.y; }
 function distance(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
 function cross(a, b, c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); }
+function oppositeColor(hex) {
+  const normalized = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#000000";
+  const value = Number.parseInt(normalized.slice(1), 16);
+  const red = 255 - ((value >> 16) & 255);
+  const green = 255 - ((value >> 8) & 255);
+  const blue = 255 - (value & 255);
+  return `#${[red, green, blue].map(channel => channel.toString(16).padStart(2, "0")).join("")}`;
+}
 
 function controlValueLabel(id, value) {
   if (["density", "diagonalProbability", "turnProbability", "crossingProbability", "cornerRadius", "crossingGap", "trimStart", "trimEnd", "trimOffset", "phase", "trail", "trailSharpness", "mirrorOffsetX", "opacity", "gridOpacity"].includes(id)) return `${value}%`;
+  if (id === "endpointMarkerSize") return `${Number(value).toFixed(1)}×`;
   if (id === "scale") return `${value}%`;
   if (id === "strokeWidth") return Number(value).toFixed(1);
   if (id === "speed") return `${Number(value).toFixed(1)} u/s`;
@@ -636,6 +647,28 @@ function drawMaskAndGrid(targetContext, layout) {
   targetContext.stroke();
 }
 
+function drawEndpointMarkers(targetContext, layout) {
+  if (!state.endpointMarkers) return;
+  const pathColors = [state.pathColor1, state.pathColor2, state.pathColor3];
+  state.rounded.forEach((path, pathIndex) => {
+    if (!path?.length) return;
+    const points = state.paths[pathIndex];
+    if (!points?.length) return;
+    const offset = pathOffset(path, pathIndex);
+    const radius = state.endpointMarkerSize * layout.unit * 0.08 + state.strokeWidth * 0.35;
+    const marker = (point, distance) => {
+      if (!distanceVisibleAtOffset(path, distance, offset)) return;
+      targetContext.fillStyle = oppositeColor(pathColors[pathIndex] || pathColors[0]);
+      targetContext.beginPath();
+      targetContext.arc(layout.left + point.x * layout.unit, layout.top + point.y * layout.unit, radius, 0, TAU);
+      targetContext.fill();
+    };
+    marker(points[0], 0);
+    marker(points[points.length - 1], path.length);
+  });
+  targetContext.globalAlpha = state.opacity / 100;
+}
+
 function renderFrame(targetContext, targetCanvas, now, applyViewport = false, transparentBackground = false, projectionOnly = false) {
   const layout = currentLayout(targetCanvas);
   targetContext.save();
@@ -697,16 +730,13 @@ function renderFrame(targetContext, targetCanvas, now, applyViewport = false, tr
       targetContext.restore();
     });
   }
+  drawEndpointMarkers(targetContext, layout, projectionOnly);
   if (state.debug && !projectionOnly) drawDebug(targetContext, layout);
   targetContext.restore();
 }
 
 function drawDebug(targetContext, layout) {
   targetContext.globalAlpha = 1;
-  state.paths.forEach(points => points.forEach((point, index) => {
-    targetContext.fillStyle = index === 0 || index === points.length - 1 ? "#ff3030" : "#ffffff";
-    targetContext.beginPath(); targetContext.arc(layout.left + point.x * layout.unit, layout.top + point.y * layout.unit, 2.4, 0, TAU); targetContext.fill();
-  }));
   state.crossings.forEach(crossing => {
     targetContext.strokeStyle = "#ff3030";
     targetContext.lineWidth = 1;
@@ -902,7 +932,22 @@ function exportSVG() {
     const trim = full ? "" : ` stroke-dasharray="${(visible * path.length * layout.unit).toFixed(3)} ${((1 - visible) * path.length * layout.unit).toFixed(3)}" stroke-dashoffset="${(-offset * path.length * layout.unit).toFixed(3)}"`;
     const color = [state.pathColor1, state.pathColor2, state.pathColor3][index] || state.pathColor1;
     const maskAttribute = state.crossingEnabled && state.hiddenIntervals[index]?.length ? ` mask="url(#crossMask${index})"` : "";
-    return `<path d="${svgPath(path, layout)}" stroke="${color}"${trim}${maskAttribute}/>`;
+    let markerSvg = "";
+    if (state.endpointMarkers) {
+      const points = state.paths[index];
+      const radius = state.endpointMarkerSize * layout.unit * 0.08 + state.strokeWidth * 0.35;
+      if (points?.length) {
+        if (distanceVisibleAtOffset(path, 0, offset)) {
+          const point = points[0];
+          markerSvg += `\n  <circle cx="${(layout.left + point.x * layout.unit).toFixed(3)}" cy="${(layout.top + point.y * layout.unit).toFixed(3)}" r="${radius.toFixed(3)}" fill="${oppositeColor(color)}"/>`;
+        }
+        if (distanceVisibleAtOffset(path, path.length, offset)) {
+          const point = points[points.length - 1];
+          markerSvg += `\n  <circle cx="${(layout.left + point.x * layout.unit).toFixed(3)}" cy="${(layout.top + point.y * layout.unit).toFixed(3)}" r="${radius.toFixed(3)}" fill="${oppositeColor(color)}"/>`;
+        }
+      }
+    }
+    return `<path d="${svgPath(path, layout)}" stroke="${color}"${trim}${maskAttribute}/>${markerSvg}`;
   }).join("\n  ");
   const masks = state.rounded.map((path, index) => {
     const gaps = state.crossings.filter(crossing => crossing.lowerPath === index).map(crossing => (
