@@ -23,6 +23,8 @@ const state = {
   easing: 0, randomizeCycle: false,
   pathColor1: "#f4f1ec", pathColor2: "#ff3030", pathColor3: "#8e8b89",
   endpointMarkers: true, endpointMarkerSize: 1.2,
+  endpointStartColor: "#ff3030", endpointHeadColor: "#f4f1ec",
+  endpointMarkerFade: 18, endpointMarkerRandom: 35,
   backgroundColor: "#000000", opacity: 100, scale: 88, showGrid: true, gridOpacity: 18, debug: false,
   playing: true, maskEditing: false, paths: [], rounded: [], crossings: [], hiddenIntervals: [], conflicts: [], generationAttempts: 0,
 };
@@ -69,6 +71,8 @@ const groups = [
   ["Apariencia", [
     ["pathColor1", "Trazo 1", "color"], ["pathColor2", "Trazo 2", "color"], ["pathColor3", "Trazo 3", "color"],
     ["endpointMarkers", "Puntos de inicio y fin", "checkbox"], ["endpointMarkerSize", "Tamaño de puntos", "range", 0.4, 3, 0.1],
+    ["endpointStartColor", "Color inicio", "color"], ["endpointHeadColor", "Color cabeza", "color"],
+    ["endpointMarkerFade", "Fade de puntos", "range", 0, 50, 1], ["endpointMarkerRandom", "Aleatoriedad de puntos", "range", 0, 100, 1],
     ["backgroundColor", "Fondo", "color"], ["opacity", "Opacidad", "range", 0, 100, 1],
   ]],
 ];
@@ -94,9 +98,38 @@ function oppositeColor(hex) {
   const blue = 255 - (value & 255);
   return `#${[red, green, blue].map(channel => channel.toString(16).padStart(2, "0")).join("")}`;
 }
+function smoothAlpha(value) {
+  const x = clamp(value, 0, 1);
+  return x * x * (3 - 2 * x);
+}
+
+function markerAlphas(pathIndex) {
+  const random = seeded(Math.floor(state.seed) * 1009 + pathIndex * 7919);
+  const birthRandom = random();
+  const startDeathRandom = random();
+  const headBirthRandom = random();
+  const headDeathRandom = random();
+  const jitter = state.endpointMarkerRandom / 100;
+  const fade = Math.max(0.01, state.endpointMarkerFade / 100);
+  const startBirth = 0.02 + (birthRandom - 0.5) * jitter * 0.18;
+  const startDeath = 0.48 + (startDeathRandom - 0.5) * jitter * 0.24;
+  const headBirth = 0.28 + (headBirthRandom - 0.5) * jitter * 0.22;
+  const headDeath = 0.86 + (headDeathRandom - 0.5) * jitter * 0.12;
+
+  const startAlpha = smoothAlpha(clamp((cycleProgress - startBirth) / fade, 0, 1))
+    * (1 - smoothAlpha(clamp((cycleProgress - startDeath) / fade, 0, 1)));
+  const headAlpha = smoothAlpha(clamp((cycleProgress - headBirth) / fade, 0, 1))
+    * (1 - smoothAlpha(clamp((cycleProgress - headDeath) / fade, 0, 1)));
+
+  return {
+    start: clamp(startAlpha, 0, 1),
+    head: clamp(headAlpha, 0, 1),
+  };
+}
 
 function controlValueLabel(id, value) {
   if (["density", "diagonalProbability", "turnProbability", "crossingProbability", "cornerRadius", "crossingGap", "trimStart", "trimEnd", "trimOffset", "phase", "trail", "trailSharpness", "mirrorOffsetX", "opacity", "gridOpacity"].includes(id)) return `${value}%`;
+  if (id === "endpointMarkerFade" || id === "endpointMarkerRandom") return `${value}%`;
   if (id === "endpointMarkerSize") return `${Number(value).toFixed(1)}×`;
   if (id === "scale") return `${value}%`;
   if (id === "strokeWidth") return Number(value).toFixed(1);
@@ -649,22 +682,26 @@ function drawMaskAndGrid(targetContext, layout) {
 
 function drawEndpointMarkers(targetContext, layout) {
   if (!state.endpointMarkers) return;
-  const pathColors = [state.pathColor1, state.pathColor2, state.pathColor3];
   state.rounded.forEach((path, pathIndex) => {
     if (!path?.length) return;
     const points = state.paths[pathIndex];
     if (!points?.length) return;
     const offset = pathOffset(path, pathIndex);
     const radius = state.endpointMarkerSize * layout.unit * 0.08 + state.strokeWidth * 0.35;
-    const marker = (point, distance) => {
+    const alphas = markerAlphas(pathIndex);
+    const marker = (point, distance, color, alpha) => {
+      if (alpha <= 0.001) return;
       if (!distanceVisibleAtOffset(path, distance, offset)) return;
-      targetContext.fillStyle = oppositeColor(pathColors[pathIndex] || pathColors[0]);
+      targetContext.save();
+      targetContext.globalAlpha = state.opacity / 100 * alpha;
+      targetContext.fillStyle = color;
       targetContext.beginPath();
       targetContext.arc(layout.left + point.x * layout.unit, layout.top + point.y * layout.unit, radius, 0, TAU);
       targetContext.fill();
+      targetContext.restore();
     };
-    marker(points[0], 0);
-    marker(points[points.length - 1], path.length);
+    marker(points[0], 0, state.endpointStartColor, alphas.start);
+    marker(points[points.length - 1], path.length, state.endpointHeadColor, alphas.head);
   });
   targetContext.globalAlpha = state.opacity / 100;
 }
@@ -776,6 +813,24 @@ function resizeCanvas() {
   renderDirty = true;
 }
 
+function randomizeCompleteRoute() {
+  const random = seeded(Math.floor(state.seed) * 3571 + 101);
+  const choose = (minimum, maximum) => minimum + random() * (maximum - minimum);
+  state.pathCount = 1 + Math.floor(random() * 3);
+  state.density = Math.round(choose(18, 86));
+  state.pathLength = Math.round(choose(8, 62));
+  state.cornerRadius = Math.round(choose(8, 96));
+  state.strokeWidth = Number(choose(1, 6).toFixed(1));
+  state.diagonalProbability = Math.round(choose(12, 88));
+  state.turnProbability = Math.round(choose(20, 86));
+  state.crossingProbability = Math.round(choose(8, 72));
+  state.phase = Math.round(choose(0, 100));
+  state.endpointMarkerFade = Math.round(choose(8, 42));
+  state.endpointMarkerRandom = Math.round(choose(15, 100));
+  ["pathCount", "density", "pathLength", "cornerRadius", "strokeWidth", "diagonalProbability", "turnProbability", "crossingProbability", "phase", "endpointMarkerFade", "endpointMarkerRandom"].forEach(syncControl);
+  renderDirty = true;
+}
+
 function animate(now) {
   const delta = Math.min((now - lastTime) / 1000, 0.1); lastTime = now;
   if (state.playing) {
@@ -787,6 +842,7 @@ function animate(now) {
       if (state.randomizeCycle) {
         state.seed += completedCycles;
         cycleStartOffset = seeded(state.seed * 4099 + 17)();
+        randomizeCompleteRoute();
         regenerate();
       }
     }
@@ -878,13 +934,14 @@ document.querySelector("#playPause").addEventListener("click", event => {
 document.querySelector("#randomizeCycle").addEventListener("click", event => {
   state.randomizeCycle = !state.randomizeCycle;
   event.currentTarget.setAttribute("aria-pressed", state.randomizeCycle);
-  event.currentTarget.textContent = state.randomizeCycle ? "CICLO RANDOM ON" : "CICLO RANDOM";
+  event.currentTarget.textContent = state.randomizeCycle ? "RECORRIDO ALEATORIO ON" : "RECORRIDO ALEATORIO";
   cycleProgress = 0;
   animationDistance = 0;
   cycleStartOffset = 0;
   if (state.randomizeCycle) {
     state.seed += 1;
     cycleStartOffset = seeded(state.seed * 4099 + 17)();
+    randomizeCompleteRoute();
     regenerate();
   }
   renderDirty = true;
@@ -936,14 +993,15 @@ function exportSVG() {
     if (state.endpointMarkers) {
       const points = state.paths[index];
       const radius = state.endpointMarkerSize * layout.unit * 0.08 + state.strokeWidth * 0.35;
+      const alphas = markerAlphas(index);
       if (points?.length) {
-        if (distanceVisibleAtOffset(path, 0, offset)) {
+        if (alphas.start > 0.001 && distanceVisibleAtOffset(path, 0, offset)) {
           const point = points[0];
-          markerSvg += `\n  <circle cx="${(layout.left + point.x * layout.unit).toFixed(3)}" cy="${(layout.top + point.y * layout.unit).toFixed(3)}" r="${radius.toFixed(3)}" fill="${oppositeColor(color)}"/>`;
+          markerSvg += `\n  <circle cx="${(layout.left + point.x * layout.unit).toFixed(3)}" cy="${(layout.top + point.y * layout.unit).toFixed(3)}" r="${radius.toFixed(3)}" fill="${state.endpointStartColor}" fill-opacity="${alphas.start.toFixed(3)}"/>`;
         }
-        if (distanceVisibleAtOffset(path, path.length, offset)) {
+        if (alphas.head > 0.001 && distanceVisibleAtOffset(path, path.length, offset)) {
           const point = points[points.length - 1];
-          markerSvg += `\n  <circle cx="${(layout.left + point.x * layout.unit).toFixed(3)}" cy="${(layout.top + point.y * layout.unit).toFixed(3)}" r="${radius.toFixed(3)}" fill="${oppositeColor(color)}"/>`;
+          markerSvg += `\n  <circle cx="${(layout.left + point.x * layout.unit).toFixed(3)}" cy="${(layout.top + point.y * layout.unit).toFixed(3)}" r="${radius.toFixed(3)}" fill="${state.endpointHeadColor}" fill-opacity="${alphas.head.toFixed(3)}"/>`;
         }
       }
     }
